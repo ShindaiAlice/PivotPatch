@@ -1,0 +1,1788 @@
+<!doctype html>
+<!--
+MIT License
+
+Copyright (c) 2026 ShindaiAlice
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none';">
+<meta name="theme-color" content="#101620">
+<meta name="description" content="Track one detail across a pixel art animation, correct drifting frames and export a transparent PNG atlas with Godot SpriteFrames. Free, offline and local.">
+<meta property="og:title" content="PivotPatch · Align pixel art animations">
+<meta property="og:description" content="Select one stable detail to line up sprite frames. Compare, fine-tune and open the result in Godot 4.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shindaialice.github.io/PivotPatch/">
+<meta property="og:image" content="https://shindaialice.github.io/PivotPatch/docs/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHBhdGggZmlsbD0iIzZkZTZiMiIgZD0iTTEgM2gxMXY0SDV2N0gxem0yMyAwaDExdjExaC00VjdoLTd6TTEgMjJoNHY3aDd2NEgxem0zMCAwaDR2MTFIMjR2LTRoN3oiLz4KPHBhdGggZmlsbD0iI2ZmYzU3OSIgZD0iTTE2IDhoNHY1aDN2M2g1djRoLTV2M2gtM3Y1aC00di01aC0zdi0zSDh2LTRoNXYtM2gzeiIvPgo8cGF0aCBmaWxsPSIjZmZlYWM0IiBkPSJNMTYgMTZoNHY0aC00eiIvPjwvc3ZnPgo=">
+<title>PivotPatch · Sprite alignment</title>
+<style>:root{
+  color-scheme:dark;
+  --bg:#0d121c;--panel:#161f2d;--inset:#101825;--line:#2c394d;--edge:#394961;
+  --text:#f3f7ff;--muted:#abb8ca;--mint:#78e7bc;--sand:#ffc581;--quiet:#8f9fb7;
+  --mono:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+  --ui:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font:15px/1.5 var(--ui);color:var(--text);background:var(--bg)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 58% 8%,#20345155,transparent 65%),var(--bg)}
+h1,h2,h3,p{margin:0}
+button,select,input,a{color:inherit;font:inherit}
+button,select,input[type=number],a{background:#202c3e;border:1px solid var(--edge);border-radius:9px}
+button,select,a{cursor:pointer;white-space:nowrap;transition:background-color .14s,color .14s,border-color .14s}
+button,a,h2,.row,.brand,.bar,.actions,.controls,.rate,footer,footer>span,.dialogfoot,.check,.stepper,.group,.top,.chip,.badge,#aligned{
+  display:flex;align-items:center;gap:9px
+}
+button,a{justify-content:center;padding:0 16px;height:40px;font-size:14px;font-weight:600;text-decoration:none}
+button:hover,a:hover,select:hover{background:#2a3a50;border-color:#5a6a83}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible{outline:2px solid var(--sand);outline-offset:3px}
+svg{width:18px;height:18px;display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+select{padding:0 9px;height:35px;font-size:13px}
+input[type=number]{width:100%;min-width:0;padding:8px 10px;font:14px var(--mono)}
+.flat{background:transparent;color:var(--muted);border-color:transparent;padding-inline:10px}
+.flat:hover,.flat[aria-pressed=true]{color:var(--text);background:#273347;border-color:transparent}
+.small{font-size:13px;height:32px;gap:6px}
+.small svg{width:16px;height:16px}
+.square{padding:0;width:34px;height:34px;flex:none}
+.accent{color:#07291f;background:var(--mint);border-color:#93f9cc;box-shadow:inset 0 -2px #29826540,0 3px 14px #4fffc314}
+.accent:hover{background:#9ff3d2;border-color:#b1fbd8}
+.space{flex:1}
+.wrap{width:min(93%,1320px);margin:auto}
+header{background:#101722e6;border-bottom:1px solid var(--line)}
+.bar{min-height:69px;gap:6px}
+.brand{gap:0;font-size:23px;line-height:1;font-weight:750;letter-spacing:-.9px}
+.brand img{margin-right:10px}
+.brand span{color:var(--mint)}
+.tagline{border-left:1px solid var(--edge);padding-left:16px;margin-left:12px;font-size:13px;color:var(--muted)}
+.bar a,.bar button{font-size:14px;font-weight:550}
+#source{color:var(--text)}
+.top{padding:26px 0 22px;gap:22px}
+.identity{min-width:0}
+.identity .row{gap:12px}
+h1{font-size:clamp(22px,2vw,28px);letter-spacing:-.035em;line-height:1.3;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chip{font-weight:600;letter-spacing:.02em;font-size:12px;color:var(--sand);border-radius:6px;background:#ffb85f11;border:1px solid #fdaf623a;padding:1px 7px;flex:none}
+#meta{margin-top:6px;font:13px/1.55 var(--mono);color:var(--muted)}
+.actions{margin-left:auto;gap:12px}
+.actions button{padding:0 19px;height:44px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,348px);gap:20px}
+.workspace{min-width:0;display:flex;flex-direction:column;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 1px #ffffff04,0 9px 28px #060a161c}
+h2{font-size:16px;letter-spacing:-.015em;font-weight:650;gap:10px}
+h2 svg{color:var(--mint);width:19px;height:19px}
+h3{font-size:15px;font-weight:650}
+.preview{overflow:hidden;flex:1;display:flex;flex-direction:column}
+.stagebar{padding:12px 17px 12px 21px;border-bottom:1px solid var(--line)}
+#back[aria-pressed=true]{color:var(--mint)}
+.zoom{gap:0;border:1px solid var(--edge);border-radius:8px;background:var(--inset)}
+.zoom button{height:29px;padding:0;border:none;background:none;font:13px var(--mono);border-radius:7px}
+.zoom button:hover{background:#293751}
+.zoom .square{width:30px}
+.zoom svg{width:15px;height:15px}
+#zoomFit{width:55px}
+.screens{--grid:#344152;flex:1;min-height:clamp(320px,26vw,384px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:relative;gap:2px;background:#394359}
+.screen{position:relative;isolation:isolate;min-height:0;overflow:hidden}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#after{cursor:grab;touch-action:none}
+#after:focus-visible{outline-offset:-4px}
+#after:active{cursor:grabbing}
+.selecting #after,.selecting #after:active{cursor:crosshair}
+.grid .screen,#slicePreview,#atlas{background:conic-gradient(#293544 25%,#202a39 0 50%,#293544 0 75%,#202a39 0) 0 0/24px 24px}
+.badge{position:absolute;left:15px;top:14px;z-index:1;background:#101725cf;border:1px solid #eaefff2f;border-radius:7px;
+  padding:5px 11px;gap:7px;font-size:12px;font-weight:600;pointer-events:none;user-select:none}
+.badge::before,#aligned::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--sand)}
+.corrected .badge{color:#a0ffd8}
+.corrected .badge::before,#aligned::before{background:var(--mint)}
+.prompt{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;font-size:14px;
+  background:#0d162af2;border:1px solid var(--mint);color:var(--mint);border-radius:10px;padding:8px 14px;pointer-events:none}
+.controls{padding:14px 18px;gap:9px;border-top:1px solid var(--line)}
+.controls .flat{color:#d2dceb}
+#play{background:var(--mint);color:#08281e;border:0;width:37px;height:37px;border-radius:50%}
+#play:hover{background:#a1ffda}
+#play svg{fill:currentColor;stroke:none}
+#current{white-space:nowrap;font:13px var(--mono);color:#dee8f8;min-width:62px}
+#seek{width:100%;min-width:0;height:22px;cursor:pointer;accent-color:var(--mint);margin:0 9px;padding:0;appearance:none;background:transparent}
+#seek::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:linear-gradient(90deg,var(--mint) var(--pos),#374458 var(--pos))}
+#seek::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border:2px solid #11352b;border-radius:50%;background:var(--mint);margin-top:-4px;box-shadow:0 0 0 1px var(--mint)}
+#seek::-moz-range-track{height:5px;border-radius:4px;background:#374458}
+#seek::-moz-range-progress{height:5px;background:var(--mint)}
+.rate{font:12px var(--mono);gap:6px;color:var(--muted)}
+.rate select{background:#101825;font-size:14px;height:31px;color:var(--text);padding-inline:7px}
+.timeline{padding:16px 19px 15px;min-width:0}
+.timeline .row{min-height:30px}
+#review{color:var(--sand);background:#ffaf5a0e}
+#aligned{font-size:13px;color:var(--mint)}
+#clips{max-width:132px;height:30px}
+#frames{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 70px)/8);gap:10px;margin:12px -3px -2px;
+  overflow-x:auto;padding:3px 3px 5px;scrollbar-width:thin;scrollbar-color:var(--edge) transparent}
+.frame{background:linear-gradient(#243145,#1c283a);border-color:#34445a;min-width:0;height:auto;padding:5px 4px 6px;gap:3px;
+  display:flex;flex-direction:column;font:12px/1.2 var(--mono);color:var(--muted);position:relative}
+.frame canvas{width:100%;height:auto;aspect-ratio:1;object-fit:contain;image-rendering:pixelated;max-height:72px}
+.frame:hover{border-color:#8ca0bb;background:#283b52}
+.frame[aria-current=true]{background:#173c3a;border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);color:var(--mint)}
+.frame[data-state=check]::after{content:"!";position:absolute;top:4px;right:4px;padding:1px 4px;color:#36210b;background:var(--sand);border-radius:4px}
+.toolbox{min-width:0;display:flex;flex-direction:column}
+.toolhead{padding:12px 17px 12px 21px;gap:3px;border-bottom:1px solid var(--line)}
+.mode,.tune,.switches{padding:19px 21px 20px}
+.mode,.tune{border-bottom:1px solid var(--line)}
+.toolbox label,.dialogfoot{font-size:14px}
+.mode .row{justify-content:space-between}
+.mode select{width:57%;font-size:13px}
+#track{margin:17px 0 10px;background:#24433f;border:1px solid #467d6d;color:#92f5cb;width:100%;height:45px}
+#track[aria-pressed=true],#track:hover,#pin[aria-pressed=true]{background:#295c4d;border-color:var(--mint);color:#beffe0}
+#track svg{width:20px;height:20px}
+.toolbox p,dialog p{font-size:13px;line-height:1.7;color:var(--muted);text-wrap:pretty}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.pair button,#pin{font-size:13px;font-weight:550;padding-inline:8px}
+.mode .pair{margin-top:16px}
+#editing{font:12px var(--mono);color:var(--muted)}
+.tune{padding-top:15px}
+.tune .row{margin-bottom:13px}
+#reset{padding:0 2px}
+.stepper{padding-inline:9px 3px;gap:0;background:#101825;border:1px solid var(--edge);border-radius:8px;min-width:0}
+.stepper b{font:600 13px var(--mono);color:var(--mint)}
+.stepper:nth-child(2) b{color:var(--sand)}
+.stepper input{appearance:textfield;-moz-appearance:textfield;padding:0;text-align:center;background:none;border:0;height:34px;font:14px var(--mono)}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none}
+.stepper .square{width:31px;height:32px;background:none;border:none;padding:4px;color:var(--muted)}
+.stepper .square:hover{color:#fff;background:#283449}
+.stepper svg{width:15px;height:15px}
+#pin{width:100%;margin:12px 0}
+.switches{padding-block:13px;margin-block:auto;display:grid;gap:7px}
+.toggle{padding:0 3px;gap:11px;border:0;color:#d9e3f3!important;background:none!important;font-size:14px;font-weight:500}
+.toggle svg{color:var(--muted)}
+.toggle::after{content:"";margin-left:auto;width:34px;height:19px;flex:none;background:radial-gradient(circle at 9px center,#b3bfd1 6px,transparent 7px),#405066;border-radius:15px}
+.toggle[aria-pressed=true]::after{background:radial-gradient(circle at 25px center,#153a37 6px,transparent 7px),var(--mint)}
+.toggle:hover{color:var(--mint)!important}
+footer{padding:18px 2px 26px;font-size:13px;color:var(--quiet);gap:9px;flex-wrap:wrap}
+footer>span{gap:7px}
+footer>span svg{width:16px;height:16px;color:#72c2ab}
+footer .small{padding-inline:7px}
+
+dialog{width:min(488px,94vw);max-width:none;background:var(--panel);color:var(--text);padding:22px;border:1px solid var(--edge);border-radius:16px;
+  max-height:90vh;max-height:90dvh;box-shadow:0 32px 96px #0008}
+dialog::backdrop{background:#060914ba;backdrop-filter:blur(5px)}
+.dialogbar{margin-bottom:16px;justify-content:space-between}
+.dialogbar h2{font-size:20px}
+.dialogfoot{justify-content:flex-end;margin-top:21px;flex-wrap:wrap}
+dialog ol{padding-left:22px;font-size:14px;line-height:1.66;color:#d7e0ee}
+dialog li{margin-bottom:13px;padding-left:3px}
+dialog li::marker{color:var(--mint);font-weight:700}
+dialog p{margin-top:12px}
+#browse{width:100%;white-space:normal;border:1px dashed #7295a6;background:#192938;flex-wrap:wrap;height:auto;padding:19px}
+#browse:hover{border-color:var(--mint)}
+#browse b,#browse svg{color:var(--mint)}
+#browse span{width:100%;font-size:13px;color:var(--muted);font-weight:400}
+#slicePreview,#atlas{display:block;width:100%;margin:16px auto 0;max-height:235px;border-radius:8px;object-fit:contain;image-rendering:pixelated}
+.fields{display:flex;align-items:end;gap:12px;margin:16px 0}
+.fields label{font-size:13px;flex:1;min-width:0;color:var(--muted)}
+.fields input{display:block;margin-top:6px;color:var(--text)}
+.check{font-size:14px}
+input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--mint)}
+#fileInfo,#geometry{white-space:pre-line;color:var(--mint)}
+#pending,.error{color:var(--sand)!important}
+.wide{width:100%;margin:20px 0 11px}
+#toast{position:fixed;z-index:5;bottom:28px;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;
+  border:1px solid #566c87;background:#243148;box-shadow:0 9px 34px #0008;padding:12px 22px;border-radius:10px;pointer-events:none}
+#drop{position:fixed;inset:12px;display:grid;place-items:center;background:#123a35eb;border:3px dashed var(--mint);border-radius:20px;z-index:7;
+  color:var(--mint);font-size:25px;font-weight:650;pointer-events:none}
+@media(min-width:921px) and (max-height:880px){
+  .bar{min-height:59px}
+  .top{padding:17px 0}
+  h1{font-size:24px}
+  .mode,.tune{padding-block:14px}
+  .switches{padding-block:9px;gap:3px}
+  .toggle{height:36px}
+  .screens{min-height:clamp(300px,39vh,340px)}
+  .frame canvas{max-height:60px}
+  .workspace{gap:14px}
+  .timeline{padding-block:12px}
+  #frames{margin-top:8px}
+  .controls{padding-block:11px}
+  footer{padding-top:12px}
+}
+@media(max-width:1170px){
+  .wrap{width:95%}.desk{gap:14px}
+  .workspace{gap:14px}
+  #frames{gap:7px;grid-auto-columns:calc((100% - 49px)/8)}
+  .frame{padding-inline:2px}
+  .mode,.tune,.switches{padding-inline:16px}
+  .screens{min-height:295px}
+  .timeline{padding-inline:14px}
+}
+@media(max-width:920px){
+  .wrap{width:min(94%,795px)}
+  .desk{grid-template-columns:1fr}
+  .screens{min-height:clamp(280px,45vw,345px)}
+  .toolbox{display:grid;grid-template-columns:1fr 1fr}
+  .toolhead,.switches{grid-column:1/-1}
+  .switches{grid-template-columns:1fr 1fr;column-gap:32px}
+  .mode{border-right:1px solid var(--line)}
+  .bar{min-height:62px}
+  .tagline{display:none}
+  .top{padding-block:18px}
+}
+@media(max-width:680px){
+  .bar{gap:2px}
+  .brand{font-size:20px}.brand img{width:29px;margin-right:7px}
+  .bar .flat{padding-inline:6px;gap:5px;font-size:13px}
+  #help span,#language svg{display:none}
+  .top{gap:10px}
+  .actions{gap:7px}.actions button{padding:0 12px;height:39px}
+  .screens{min-height:clamp(190px,47vw,300px)}
+  .stagebar,.toolhead{padding:10px 12px;gap:5px}
+  .controls{gap:5px;padding:11px}
+  #current{font-size:12px;min-width:50px}
+  #seek{margin:0 5px}
+  .badge{left:8px;top:7px;font-size:11px;padding:3px 7px}
+  .timeline{padding:10px 12px}
+  #frames{grid-auto-columns:max(62px,calc((100% - 42px)/7));margin-top:7px}
+  .frame canvas{max-height:44px}
+  .toolbox{display:flex}
+  .mode,.tune{padding-block:15px}.mode{border-right:0}
+  .switches{display:grid;grid-template-columns:1fr;gap:3px;width:100%}
+  .prompt{font-size:12px;bottom:4px;padding:5px 8px}
+  footer{gap:4px}
+  footer>span{width:100%;margin-bottom:4px}
+  footer .space{display:none}
+}
+@media(max-width:520px){
+  .top{flex-wrap:wrap;padding-block:15px}
+  h1{font-size:21px}
+  .actions{width:100%}.actions button{flex:1}
+  .identity{width:100%}
+  #meta{font-size:12px;margin-top:2px}
+  .screens{min-height:54vw}
+  .stagebar h2,.toolhead h2,h2{font-size:15px;gap:7px}
+  #back span{display:none}
+  #back{padding-inline:6px}
+  .controls{gap:3px;padding:9px}
+  .controls .square{width:30px;height:30px}#play{width:32px;height:32px}
+  #current{font-size:11px}
+  .rate{font-size:10px;gap:3px}.rate select{padding-left:5px;padding-right:0;font-size:13px}
+  .timeline .row{gap:6px;flex-wrap:wrap}
+  #aligned{font-size:12px}
+  .desk,.workspace{gap:11px}
+  dialog{padding:16px}
+  .fields{gap:7px}.fields input{padding-inline:6px}
+  .panel{border-radius:13px}
+}
+@media(max-width:395px){
+  .bar .flat{font-size:12px}
+  #source svg{display:none}
+  .brand{font-size:18px}
+  .brand img{width:25px;height:25px}
+  .screens{min-height:204px}
+  .zoom .square{width:26px}
+  .controls{flex-wrap:wrap}
+  #seek{order:-1;flex:1 0 95%;height:16px;margin-bottom:5px}
+  .rate{margin-left:auto}
+  .fields{display:grid;grid-template-columns:1fr 1fr}
+  .dialogfoot{gap:6px}.dialogfoot button{font-size:13px;padding:0 10px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(forced-colors:active){.toggle[aria-pressed=true],.frame[aria-current=true]{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzNiAzNiIgc2hhcGUtcmVuZGVyaW5nPSJjcmlzcEVkZ2VzIj4KPHBhdGggZmlsbD0iIzZkZTZiMiIgZD0iTTEgM2gxMXY0SDV2N0gxem0yMyAwaDExdjExaC00VjdoLTd6TTEgMjJoNHY3aDd2NEgxem0zMCAwaDR2MTFIMjR2LTRoN3oiLz4KPHBhdGggZmlsbD0iI2ZmYzU3OSIgZD0iTTE2IDhoNHY1aDN2M2g1djRoLTV2M2gtM3Y1aC00di01aC0zdi0zSDh2LTRoNXYtM2gzeiIvPgo8cGF0aCBmaWxsPSIjZmZlYWM0IiBkPSJNMTYgMTZoNHY0aC00eiIvPjwvc3ZnPgo=" alt="" width="34" height="34">Pivot<span>Patch</span></div>
+  <span class="tagline" data-zh="精灵动画对齐">Sprite alignment</span>
+  <div class="space"></div>
+  <button class="flat" data-icon="help" id="help"><span data-zh="使用指南">Guide</span></button>
+  <button class="flat" data-icon="globe" id="language">中文</button>
+  <a class="flat" id="source" data-icon="github" href="https://github.com/ShindaiAlice/PivotPatch" target="_blank" rel="noopener">GitHub</a>
+</div></header>
+<main class="wrap">
+  <section class="top">
+    <div class="identity">
+      <div class="row"><h1 id="title">Moss</h1><span class="chip" id="demo" data-zh="示例">Demo</span></div>
+      <p id="meta"></p>
+    </div>
+    <div class="actions">
+      <button data-icon="folder" id="open" data-zh="导入素材">Import</button>
+      <button class="accent" id="export" data-icon="download" data-zh="导出图集">Export atlas</button>
+    </div>
+  </section>
+  <div class="desk">
+    <div class="workspace">
+      <section class="panel preview">
+        <div class="row stagebar">
+          <h2 data-icon="compare" data-zh="对照预览">Compare</h2>
+          <div class="space"></div>
+          <button class="flat small" data-icon="grid" id="back" aria-pressed="false"><span data-zh="透明背景">Grid</span></button>
+          <div class="group zoom">
+            <button class="square" data-icon="minus" id="zoomOut"></button>
+            <button id="zoomFit">4×</button>
+            <button class="square" data-icon="plus" id="zoomIn"></button>
+          </div>
+        </div>
+        <div class="screens">
+          <div class="screen original">
+            <canvas id="before" role="img"></canvas>
+            <span class="badge" data-zh="原始">Original</span>
+          </div>
+          <div class="screen corrected">
+            <canvas id="after" tabindex="0" aria-describedby="moveHint"></canvas>
+            <span class="badge" data-zh="对齐后">Aligned</span>
+          </div>
+          <div class="prompt" id="prompt" hidden></div>
+        </div>
+        <div class="controls">
+          <button class="flat square" id="previous" data-icon="prev"></button>
+          <button class="square" id="play"></button>
+          <button class="flat square" id="next" data-icon="next"></button>
+          <output for="seek" id="current">01 / 08</output>
+          <input type="range" id="seek" min="1" max="8" value="1" step="1">
+          <label class="rate"><select id="fps"></select> FPS</label>
+        </div>
+      </section>
+      <section class="panel timeline">
+        <div class="row">
+          <h2 data-icon="film" data-zh="帧序列">Frames</h2>
+          <select id="clips" hidden></select>
+          <div class="space"></div>
+          <button class="small flat" id="review" data-icon="alert" hidden></button>
+          <span id="aligned" role="status"></span>
+        </div>
+        <div id="frames"></div>
+      </section>
+    </div>
+    <section class="panel toolbox">
+      <div class="row toolhead">
+        <h2 data-icon="align" data-zh="对齐工具">Alignment</h2>
+        <div class="space"></div>
+        <button class="square flat" id="undo" data-icon="undo" disabled></button>
+        <button class="square flat" id="redo" data-icon="redo" disabled></button>
+      </div>
+      <div class="mode">
+        <div class="row">
+          <label for="axis" data-zh="调整方向">Axes</label>
+          <select id="axis">
+            <option value="xy" data-zh="水平和垂直">Both axes</option>
+            <option value="x" data-zh="仅水平 X">Horizontal only</option>
+            <option value="y" data-zh="仅垂直 Y">Vertical only</option>
+          </select>
+        </div>
+        <button class="match" data-icon="target" id="track" aria-pressed="false" data-zh="框选特征">Track a detail</button>
+        <p id="trackHint" data-zh="在右图框住腰带扣等稳定细节，自动对齐其余帧。">Mark a stable detail like a belt buckle on the right to align the other frames.</p>
+        <div class="pair">
+          <button id="feet" data-icon="bottom" data-zh="底部居中">Bottom</button>
+          <button id="center" data-icon="center" data-zh="居中">Center</button>
+        </div>
+      </div>
+      <div class="tune">
+        <div class="row">
+          <h3 data-zh="逐帧微调">Fine-tune</h3>
+          <span id="editing"></span>
+          <div class="space"></div>
+          <button class="flat small" data-icon="reset" id="reset" data-zh="复位">Reset</button>
+        </div>
+        <div class="pair">
+          <div class="stepper"><b>X</b><button class="square" type="button" data-axis="x" data-step="-1" data-icon="minus"></button><input id="x" type="number" step="1" value="0"><button class="square" type="button" data-axis="x" data-step="1" data-icon="plus"></button></div>
+          <div class="stepper"><b>Y</b><button class="square" type="button" data-axis="y" data-step="-1" data-icon="minus"></button><input id="y" type="number" step="1" value="0"><button class="square" type="button" data-axis="y" data-step="1" data-icon="plus"></button></div>
+        </div>
+        <button id="pin" data-icon="pin" aria-pressed="false" data-zh="在图上设置支点">Place pivot</button>
+        <p id="moveHint" data-zh="拖动右图或按方向键微调位置，按住 Shift 每次移动 8 px。">Drag the right sprite or use arrow keys. Hold Shift to move 8 px.</p>
+      </div>
+      <div class="switches">
+        <button class="toggle flat" id="guides" data-icon="cross" aria-pressed="true" data-zh="支点参考线">Pivot guides</button>
+        <button class="toggle flat" id="onion" data-icon="layers" aria-pressed="false" data-zh="叠加上一帧">Previous frame overlay</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span data-icon="shield" data-zh="本机处理 · 原图不会上传">On-device processing · Images stay here</span>
+    <div class="space"></div>
+    <button id="sample" class="flat small" data-icon="reset" data-zh="载入示例">Load demo</button>
+    <button id="save" class="flat small" data-icon="save" data-zh="保存进度">Save project</button>
+    <a id="offline" class="flat small" href="https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/PivotPatch.html" download data-icon="download" data-zh="离线版">Offline app</a>
+  </footer>
+</main>
+<dialog id="importer" aria-labelledby="importTitle">
+  <div class="dialogbar row"><h2 id="importTitle" data-zh="导入素材">Import sprites</h2><button class="square flat close" data-icon="close"></button></div>
+  <button id="browse" data-icon="folder"><b data-zh="选择文件或拖到此处">Choose files or drop here</b><span data-zh="透明图集、多张 PNG / WebP 或 .pivot.json 进度">Transparent sheet, PNG / WebP sequence or .pivot.json</span></button>
+  <p id="sortHint" data-zh="多张图片按文件名中的数字顺序导入。会替换当前内容，请先保存进度。">Multiple files are sorted by name and number. Save current edits before replacing them.</p>
+  <div id="slicer" hidden>
+    <canvas id="slicePreview" role="img"></canvas>
+    <div class="fields">
+      <label><span data-zh="列">Columns</span><input type="number" id="cols" min="1" max="160" value="1"></label>
+      <label><span data-zh="行">Rows</span><input type="number" id="rows" min="1" max="160" value="1"></label>
+      <label><span data-zh="间距 px">Gap px</span><input type="number" id="gap" min="0" value="0"></label>
+      <label><span data-zh="边距 px">Margin px</span><input type="number" id="margin" min="0" value="0"></label>
+    </div>
+    <label class="check"><input id="splitRows" type="checkbox" checked><span data-zh="每行作为一段动画">One animation per row</span></label>
+  </div>
+  <p id="fileInfo" role="status"></p>
+  <div class="dialogfoot"><button class="flat close" data-zh="取消">Cancel</button><button id="importNow" class="accent" data-zh="开始对齐" disabled>Open frames</button></div>
+</dialog>
+<dialog id="exporter" aria-labelledby="exportTitle">
+  <div class="dialogbar row"><h2 id="exportTitle" data-zh="导出图集">Export atlas</h2><button class="square flat close" data-icon="close"></button></div>
+  <canvas id="atlas" role="img"></canvas>
+  <div class="fields">
+    <label><span data-zh="每行帧数">Columns</span><input type="number" id="outCols" min="1" max="160"></label>
+    <label><span data-zh="留白 px">Padding px</span><input type="number" id="pad" min="0" max="32" value="1"></label>
+  </div>
+  <p id="geometry" role="status"></p>
+  <p id="pending" hidden></p>
+  <button class="accent wide" data-icon="download" id="zip" data-zh="下载 ZIP · PNG + JSON + Godot 4">Download ZIP · PNG + JSON + Godot 4</button>
+  <div class="pair"><button id="png" data-zh="只下载 PNG">PNG only</button><button id="json" data-zh="只下载 JSON">JSON only</button></div>
+  <button id="apng" class="wide" data-icon="play"></button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dialogbar row"><h2 id="guideTitle" data-zh="使用指南">Quick guide</h2><button class="square flat close" data-icon="close"></button></div>
+  <ol>
+    <li data-zh="选一帧，点「框选特征」，在右图框住腰带扣这类位置固定、颜色鲜明的细节。它会作为这一组帧的共同参考。">Select a frame, choose Track a detail, then draw over a distinct stationary part on the right. Try the demo’s belt buckle.</li>
+    <li data-zh="匹配适用于同尺寸的细节。范围是各帧当前预估点周围 72 px。重复或变化太大的细节会留待复核。遇到跳跃动画可以只调整水平方向。">Use details at the same scale. Search extends 72 px from each estimated point. Repeated or changing details may need review. Choose Horizontal only for jumps.</li>
+    <li data-zh="点时间线中的任意帧暂停。拖动右图或按方向键微调，用「在图上设置支点」直接点选落脚位置。空格播放，Ctrl / ⌘ + Z 撤销。">Click a frame to pause. Drag or nudge with arrows, or use Place pivot to pick the ground contact. Space plays. Ctrl / ⌘ + Z undoes the last edit.</li>
+    <li data-zh="保存进度会包含原始帧图像。导出 ZIP 后先解压，在 Godot 4 中打开 project.godot。可将整个 pivotpatch 文件夹复制到已有项目的根目录。">Project files include the original frame images. Unzip an export and open project.godot in Godot 4. Or copy the pivotpatch folder to the root of an existing project.</li>
+  </ol>
+  <div class="dialogfoot"><button id="rawDemo" data-icon="download" data-zh="下载原始示例图集">Download raw demo</button><button class="accent close" data-zh="知道了">Got it</button></div>
+</dialog>
+<input type="file" id="files" accept="image/png,image/webp,.pivot.json,.json" multiple hidden>
+<div id="drop" hidden data-zh="松开以导入素材">Drop to import</div>
+<div id="toast" hidden role="status"></div>
+<noscript>PivotPatch requires JavaScript. 请启用 JavaScript。</noscript>
+<script>'use strict'
+
+// Source coordinates are integers at pixel boundaries. The point (x, y)
+// on each frame lands at the same position in every output cell.
+const Pivot = (() => {
+  const MAX_FRAMES = 160, MAX_PIXELS = 16777216, MAX_SIDE = 8192
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+  function checkSize(w, h, n = 1) {
+    if (![w,h,n].every(Number.isSafeInteger) || Math.min(w,h,n) < 1 ||
+        n > MAX_FRAMES || Math.max(w,h) > MAX_SIDE || w*h*n > MAX_PIXELS) {
+      throw Error('size')
+    }
+  }
+  function grid(w, h, columns, rows, gap = 0, margin = 0) {
+    checkSize(w,h)
+    if (![columns,rows,gap,margin].every(Number.isSafeInteger) ||
+        Math.min(columns,rows) < 1 || Math.min(gap,margin) < 0) throw Error('grid')
+    const width = (w - 2*margin - (columns-1)*gap)/columns
+    const height = (h - 2*margin - (rows-1)*gap)/rows
+    if (![width,height].every(Number.isSafeInteger) || Math.min(width,height)<1) throw Error('grid')
+    checkSize(width,height,columns*rows)
+    return Array.from({length:columns*rows}, (_,i)=>({
+      x: margin + i%columns*(width+gap), y: margin + Math.floor(i/columns)*(height+gap),
+      width, height
+    }))
+  }
+  function bounds(data,w,h,threshold = 1) {
+    let left=w, top=h, right=0, bottom=0
+    for (let y=0; y<h; y++) {
+      for (let x=0, k=y*w*4+3; x<w; x++, k+=4) {
+        if (data[k] < threshold) continue
+        if (x<left) left=x
+        if (y<top) top=y
+        if (x>=right) right=x+1
+        if (y>=bottom) bottom=y+1
+      }
+    }
+    return right>left ? {left,top,right,bottom} : null
+  }
+  function frame(data,width,height) {
+    checkSize(width,height)
+    if (data.length !== width*height*4) throw Error('image')
+    const ink = bounds(data,width,height)
+    const solid = bounds(data,width,height,24) || ink
+    const origin = {x:Math.floor(width/2),y:height}
+    return {data,width,height,ink,solid,origin,...origin,state:ink?'raw':'blank'}
+  }
+  function point(f,method) {
+    const b = f.solid
+    if (!b || method === 'raw') return {...f.origin}
+    return {x:Math.floor((b.left+b.right)/2),y:method==='center'?Math.floor((b.top+b.bottom)/2):b.bottom}
+  }
+  function align(f, target, axes, state) {
+    if (!f.ink) return
+    if (axes !== 'y') f.x = clamp(Math.round(target.x),-MAX_SIDE,MAX_SIDE*2)
+    if (axes !== 'x') f.y = clamp(Math.round(target.y),-MAX_SIDE,MAX_SIDE*2)
+    f.state = state
+  }
+
+  // Sample in premultiplied RGBA so colors outside the silhouette don't
+  // influence the match. Reject flat regions before changing any frame.
+  function template(f, rect) {
+    const {x,y,width:w,height:h} = rect
+    if (![x,y,w,h].every(Number.isSafeInteger) || w<2 || h<2 || x<0 || y<0 ||
+        x+w>f.width || y+h>f.height) throw Error('patch')
+    const samples = [], nx=Math.min(16,w), ny=Math.min(16,h)
+    const means=[0,0,0,0], squares=[0,0,0,0]
+    for (let j=0; j<ny; j++) for (let i=0; i<nx; i++) {
+      const sx=Math.floor((i+.5)*w/nx), sy=Math.floor((j+.5)*h/ny)
+      const k=((y+sy)*f.width+x+sx)*4, c=f.data, a=c[k+3]/255
+      const color=[c[k]*a,c[k+1]*a,c[k+2]*a,c[k+3]]
+      for (let p=0;p<4;p++) {means[p]+=color[p]; squares[p]+=color[p]**2}
+      samples.push([sx,sy,...color])
+    }
+    const n=samples.length
+    const variance = squares.reduce((sum,q,i)=>sum+q/n-(means[i]/n)**2,0)
+    if (variance<256) throw Error('flat')
+    // Start comparisons with high-contrast pixels. A bad candidate can
+    // then be discarded before examining the rest of the patch.
+    const score = s=>Math.abs(s[5]-means[3]/n)+Math.abs(s[3]-means[1]/n)
+    samples.sort((a,b)=>score(b)-score(a))
+    return {samples,rect:{...rect}, dx:f.x-x, dy:f.y-y, scale:Math.sqrt(variance)}
+  }
+  function match(f, patch) {
+    const {rect,samples,dx,dy,scale}=patch
+    if (!f.ink || f.width<rect.width || f.height<rect.height) return null
+    const ox=f.x-dx, oy=f.y-dy
+    const radius = 72
+    const left=Math.max(0,ox-radius), top=Math.max(0,oy-radius)
+    const right=Math.min(f.width-rect.width,ox+radius), bottom=Math.min(f.height-rect.height,oy+radius)
+    if (left>right || top>bottom) return null
+    const colors=f.data, stride=f.width
+    const offsets=samples.map(s=>(s[1]*stride+s[0])*4)
+    const limit=Math.min(60,scale*.64)*samples.length
+    let best=Infinity, second=Infinity, bx=0, by=0
+    for (let y=top; y<=bottom; y++) {
+      candidates: for (let x=left; x<=right; x++) {
+        const base=(y*stride+x)*4
+        let sum=0
+        for (let j=0; j<samples.length; j++) {
+          const s=samples[j], k=base+offsets[j], a=colors[k+3]/255
+          sum+=Math.abs(s[2]-colors[k]*a)+Math.abs(s[3]-colors[k+1]*a)+
+            Math.abs(s[4]-colors[k+2]*a)+Math.abs(s[5]-colors[k+3])
+          if (sum>limit || sum>second) continue candidates
+        }
+        if (sum<best) {
+          second=best
+          best=sum; bx=x; by=y
+        } else if (sum<second) second=sum
+        if (!second) return null
+      }
+    }
+    // Ambiguous repeats, blank frames and large color changes require
+    // review. Keep the old pivot instead of picking an arbitrary location.
+    if (!Number.isFinite(best) || second-best < Math.max(2*samples.length,best*.22)) return null
+    return {x:bx+dx,y:by+dy}
+  }
+
+  // Use the union of original nonzero alpha bounds, including faint
+  // particles and the pivot. No aspect ratio changes or resampling.
+  function layout(frames, columns, pad=1) {
+    if (!Number.isInteger(columns) || columns<1 || columns>MAX_FRAMES ||
+        !Number.isInteger(pad) || pad<0 || pad>32 || !frames.length || frames.length>MAX_FRAMES) throw Error('grid')
+    let left=0,top=0,right=0,bottom=0
+    for (const f of frames) {
+      if (!f.ink) continue
+      const b=f.ink
+      left=Math.min(left,b.left-f.x); top=Math.min(top,b.top-f.y)
+      right=Math.max(right,b.right-f.x); bottom=Math.max(bottom,b.bottom-f.y)
+    }
+    if (left===right || top===bottom) throw Error('blank')
+    const width=right-left+2*pad, height=bottom-top+2*pad
+    const rows=Math.ceil(frames.length/columns), pivot={x:pad-left, y:pad-top}
+    checkSize(width*columns,height*rows)
+    return {width,height,columns,rows,pivot,cells:frames.map((f,i)=>({
+      x:i%columns*width, y:Math.floor(i/columns)*height,
+      dx:pivot.x-f.x, dy:pivot.y-f.y
+    }))}
+  }
+  function clips(count, rowSize) {
+    if (!Number.isInteger(count) || count<1 || count>MAX_FRAMES ||
+        !Number.isInteger(rowSize) || rowSize<1 || rowSize>count) throw Error('grid')
+    const groups=[]
+    for (let i=0;i<count;i+=rowSize) {
+      groups.push({name:rowSize===count?'default':'row_'+String(groups.length+1).padStart(2,'0'),
+        start:i, count:Math.min(rowSize,count-i)})
+    }
+    return groups
+  }
+  return {frame, point, align, template, match, layout, grid, clips, clamp, checkSize, MAX_FRAMES, MAX_PIXELS, MAX_SIDE}
+})()
+if (typeof module !== 'undefined') module.exports=Pivot
+
+'use strict'
+
+// Moss, an original woodland courier. Each cel is drawn on a 64px grid.
+// The paths below are deliberately integer raster operations.
+const Moss = (() => {
+  const drift=[[0,0],[-4,-2],[4,2],[-2,3],[5,-3],[-4,1],[0,-3],[3,-2]]
+  const badge={x:27,y:39,width:10,height:9}
+  const palette={
+    k:'161f34', b:'25334b', d:'32496a', z:'456184',
+    s:'155456', t:'217671', m:'32ad8b', g:'76dc9f', l:'c2f2aa',
+    r:'893850', o:'d75838', a:'ff8a45', y:'ffd276', w:'ffedb9', f:'fff9e7',
+    u:'653e3d', v:'ac6651', c:'d79561', e:'ebc485', i:'acf9f6'
+  }
+  const colors=Object.fromEntries(Object.entries(palette).map(([key,hex])=>
+    [key,[...hex.match(/../g).map(c=>parseInt(c,16)),255]]))
+  function draw(n, shifted=true) {
+    const body=new Uint8ClampedArray(64*64*4)
+    const [sx,sy]=shifted?drift[n]:[0,0]
+    let ox=0, oy=0
+    const p=(x,y,c,w=1,h=1)=>{
+      x+=ox+sx; y+=oy+sy
+      for (let row=y; row<y+h; row++) for (let col=x; col<x+w; col++) {
+        if (col<0 || row<0 || row>=64 || col>=64) throw Error('cel outside bounds')
+        body.set(colors[c],4*(row*64+col))
+      }
+    }
+    const line=(x,y,toX,toY,c,size=1)=>{
+      const count=Math.max(1,Math.abs(toX-x),Math.abs(toY-y))
+      for (let i=0;i<=count;i++) p(Math.round(x+(toX-x)*i/count),Math.round(y+(toY-y)*i/count),c,size,size)
+    }
+    const poly=(c,...points)=>{
+      const verts=[]
+      for (let i=0;i<points.length;i+=2) verts.push([points[i],points[i+1]])
+      const ys=verts.map(v=>v[1])
+      for (let y=Math.min(...ys); y<=Math.max(...ys); y++) {
+        const cuts=[]
+        for (let i=0;i<verts.length;i++) {
+          const [x1,y1]=verts[i], [x2,y2]=verts[(i+1)%verts.length]
+          if ((y1>y)!==(y2>y)) cuts.push(x1+(x2-x1)*(y-y1)/(y2-y1))
+        }
+        cuts.sort((a,b)=>a-b)
+        for (let i=0;i<cuts.length;i+=2) p(Math.round(cuts[i]),y,c,Math.round(cuts[i+1])-Math.round(cuts[i])+1)
+      }
+      for (let i=0;i<verts.length;i++) line(...verts[i],...verts[(i+1)%verts.length],c)
+    }
+    const bob=[0,-1,-1,0,1,1,0,0][n]
+    const breeze=[0,2,3,2,0,-1,-2,-1][n]
+    const tail=[7,6,6,8,10,12,9,8][n]
+    // Boots and leather satchel.
+    p(23,45,'k',17,6); p(22,50,'k',8,4); p(34,50,'k',9,4)
+    p(23,50,'v',6,2); p(35,50,'v',6,2); p(25,50,'e',4); p(37,50,'e',4)
+    p(26,49,'d',3); p(35,49,'d',3); p(41,51,'e')
+    p(16,34,'k',11,12); p(15,36,'k',7,8); p(17,35,'u',8,9)
+    p(16,37,'v',5,5); p(17,36,'c',5); p(18,37,'u',2,6); p(18,39,'y',2,2)
+    poly('k',23,31,39,30,43,46,36,49,29,49,19,47)
+    poly('s',24,32,38,32,41,45,35,47,22,46)
+    poly('t',26,35,37,33,39,45,32,47,24,45)
+    p(23,44,'m',3,2); p(38,41,'m',2,4)
+    line(25,35,36,46,'k',3); line(25,35,36,46,'v',2)
+    p(28,41,'k',9,4); p(29,42,'u',7,2); p(31,41,'y',4,4); p(32,42,'u',2,2); p(33,41,'w')
+    poly('k',23,35,28,37,27,42,25,45,20,43,20,39)
+    p(22,38,'m',4,3); p(21,40,'t',4,2); p(22,42,'c',3,2)
+    p(38,38,'k',9,5); p(39,39,'g',6,2); p(43,39,'w',3,2)
+    // An articulated lantern handle swings about the hand.
+    const sway=[0,1,2,2,1,0,-1,-1][n]
+    line(45,39,49+sway,37,'k',2); line(49+sway,37,51+sway,41,'k')
+    line(48+sway,37,46+sway,41,'k')
+    ox=sway;oy=bob
+    p(45,40,'k',9,10); p(46,39,'k',7);p(46,50,'k',7)
+    p(46,41,'v',7,1);p(46,43,'a',7,5);p(47,43,'y',5,5)
+    p(48,44,'w',3,3);p(49,43,'f',1,4);p(47,49,'y',5);p(48,40,'y',3)
+    ox=0;oy=0
+    // Scarf streams away from the buckle, changing the alpha bounds.
+    poly('k',24,33,16,32-breeze,tail,28-breeze,tail+1,33-breeze,tail,36-breeze,14,37-breeze,21,39,25,37)
+    poly('o',23,34,16,33-breeze,tail+1,30-breeze,tail+3,33-breeze,tail+2,35-breeze,16,36-breeze,21,38)
+    line(tail+2,31-breeze,16,34-breeze,'a');p(tail+4,33-breeze,'y',2,1)
+    // Cat-eared hood and a sprout. The face moves independently.
+    oy=bob
+    poly('k',17,22,15,11,16,7,19,7,26,12,34,12,41,6,44,6,46,10,45,20,48,24,47,31,43,35,23,36,16,31,14,26)
+    poly('s',18,22,16,11,17,8,19,8,26,14,35,13,42,7,44,8,45,11,44,20,46,25,45,31,39,34,24,34,17,30,16,25)
+    poly('m',18,18,17,9,20,10,25,15,33,14,42,8,44,10,44,20,46,24,44,29,27,31,17,27)
+    poly('k',18,11,23,15,18,18); poly('t',19,13,22,15,19,16)
+    poly('k',38,14,43,9,42,17);poly('g',40,14,42,11,42,15)
+    poly('g',18,22,24,15,33,13,42,17,43,20,34,17,26,17,21,23)
+    line(26,15,32,14,'l');p(23,17,'l',3);p(19,23,'g',2,3)
+    poly('k',23,23,27,19,39,18,45,21,46,27,45,31,41,34,29,34,23,30)
+    poly('w',24,24,28,20,39,19,44,22,45,27,44,30,40,33,29,33,24,29)
+    poly('e',24,24,28,20,39,19,43,21,36,22,33,24,31,22,25,26)
+    p(25,27,'e',2,3); p(27,30,'a',3);p(42,29,'a',2)
+    if (n===5) {p(29,27,'k',4);p(40,26,'k',4)}
+    else {
+      p(29,25,'k',4,5);p(40,24,'k',3,5)
+      p(30,25,'f',2,2);p(41,24,'f',1,2);p(31,29,'z');p(41,28,'z')
+    }
+    p(35,29,'u',2); p(36,30,'u');p(33,31,'v',3);p(37,31,'v',2)
+    p(20,25,'k',4,5);p(21,26,'y',2,3);p(22,26,'w')
+    line(29,13,30+breeze,8,'s',2)
+    poly('s',30+breeze,9,32+breeze,4,37+breeze,3,36+breeze,7,33+breeze,9)
+    line(32+breeze,7,36+breeze,4,'g');p(34+breeze,5,'l',2)
+    poly('s',30+breeze,9,25+breeze,9,22+breeze,5,27+breeze,5)
+    line(24+breeze,6,28+breeze,8,'g')
+    oy=0
+    poly('k',21,32,29,34,41,34,41,38,34,39,23,37,20,35)
+    poly('o',22,33,29,35,40,35,39,37,34,38,24,36)
+    line(27,35,35,36,'a');p(37,35,'y',3)
+    return body
+  }
+  return {draw,drift,badge}
+})()
+if (typeof module !== 'undefined') module.exports=Moss
+
+'use strict'
+
+// A small original pixel landscape. The two previews share its seed and
+// horizon so motion is easy to spot even at a single-pixel difference.
+function forest(width,height,ground) {
+  const canvas=document.createElement('canvas')
+  const w=canvas.width=Math.ceil(width/2), h=canvas.height=Math.ceil(height/2)
+  const y0=Math.round(ground*h/height)
+  const c=canvas.getContext('2d')
+  let seed=742
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const bar=(x,y,r,b,color)=>{
+    c.fillStyle=color
+    c.fillRect(Math.round(x),Math.round(y),Math.round(r),Math.round(b))
+  }
+  const glow=(x,y,r,color)=>{
+    const g=c.createRadialGradient(x,y,0,x,y,r)
+    g.addColorStop(0,color);g.addColorStop(1,'rgba(90,160,255,0)')
+    bar(x-r,y-r,2*r,2*r,g)
+  }
+  const sky=c.createLinearGradient(0,0,0,y0)
+  ;['#141e40','#253568','#45548a','#a580a1','#ffc58e'].forEach((v,i)=>sky.addColorStop(i/4,v))
+  bar(0,0,w,h,sky)
+  const mx=Math.round(.788*w),my=Math.round(.238*y0)
+  glow(mx,my,36,'#c5e1ff78')
+  for (let y=-11;y<=11;y++) {
+    const x=Math.round(Math.sqrt(124-y*y))
+    bar(mx-x,my+y,x*2+1,1,'#ffedbf')
+    if(y>4) bar(mx-x,my+y,2*x+1,1,'#ffdb9c')
+  }
+  for (let i=0;i<w*.49;i++) {
+    const x=rand()*w, y=rand()*y0*.65
+    const color=rand()<.32?'#fff1cf':'#bddef5aa'
+    bar(x,y,1,1,color)
+    if (rand()<.07) {
+      bar(x-1,y,3,1,'#ffe4a9');bar(x,y-2,1,5,'#ffedbd')
+    }
+  }
+  for (let i=0;i<19;i++) {
+    const x=rand()*w, y=(.35+rand()*.42)*y0
+    const color=i%3?'#ffcec02f':'#e7e1ff42'
+    bar(x,y,10+rand()*28,1,color)
+    bar(x+3,y+1,5+rand()*18,1,color)
+  }
+  function fir(x,base,size,shade,sun) {
+    const tall=Math.round(size)
+    bar(x,base-tall,1,tall,shade)
+    for(let y=2;y<tall*.93;y++) {
+      const r=Math.max(1,Math.floor(y*(.16+.13*((y%Math.max(4,tall*.22))/Math.max(4,tall*.22)))+rand()*1.65))
+      bar(x-r,base-tall+y,2*r+1,1,shade)
+      if (sun && rand()<.42) bar(x+(x<w/2?r-1:-r),base-tall+y,2,1,sun)
+    }
+  }
+  for (let layer=0;layer<3;layer++) {
+    const color=['#54547d','#334e71','#1b3e59'][layer]
+    for(let x=0;x<w;x++) {
+      const a=x/w*6.283
+      const y=y0*(.69+.086*layer-.082*Math.cos(a)-.04*Math.sin(2.3*a+layer)-.035*Math.sin(5*a+2*layer))
+      bar(x,y,1,h-y,color)
+      if(rand()<.27)fir(x,y+3,rand()*(7+layer*4)+3,color)
+    }
+  }
+  for(let side=0;side<2;side++) {
+    const edge = i=>Math.round(side?w-1-i:i)
+    for(let i=0;i<7;i++){
+      const x=rand()*w*.25
+      fir(edge(x),y0+6,y0*(.31+rand()*.3-x/w), '#13364b','#295363')
+    }
+    fir(edge(w*.13),y0+4,y0*.62,'#112c40','#244858')
+    fir(edge(w*.025),y0+6,y0*.84,'#0f263b','#1c4050')
+    fir(edge(w*.09),y0+3,y0*.40,'#10273a','#25535a')
+  }
+  for(let i=0;i<24;i++){
+    const x=rand()*w,y=y0*(.57+.41*rand())
+    glow(x,y,4,'#f9cf6c59')
+    bar(x,y,1,1,'#ffdf89')
+  }
+  bar(0,y0,w,h-y0,'#111e30')
+  bar(0,y0,w,7,'#274a50')
+  for(let x=0;x<w;x+=3){
+    bar(x,y0+4,3,rand()*9,'#1e3545')
+    bar(x,y0+7+rand()*12,2,1,'#2e3b49')
+    bar(x,y0,3,rand()*3+2,rand()<.5?'#40716a':'#39615e')
+    bar(x,y0,3,1,rand()<.7?'#80b681':'#5c997e')
+    if (rand()<.35) bar(x,y0+1,1,3+rand()*5,'#315a59')
+  }
+  for(let i=0;i<w*.34;i++) {
+    const x=rand()*w
+    if(Math.abs(x-w/2)<w*.19)continue
+    const y=y0-1-Math.round(rand()*4)
+    bar(x,y,1,y0-y,'#417369');bar(x+1,y+1,1,2,'#72a97b')
+    if(rand()>.79){
+      bar(x-1,y-1,3,2,rand()>.45?'#ffe39c':'#f18167')
+      bar(x,y-2,1,1,'#ffc875')
+    }
+  }
+  return canvas
+}
+
+'use strict'
+
+// No compression is needed for the PNG. Using ZIP's STORE mode also
+// keeps downloads available in browsers without CompressionStream.
+const Pack = (() => {
+  const bytes = str => new TextEncoder().encode(str)
+  const table=Uint32Array.from({length:256},(_,i)=>{
+    for (let j=0;j<8;j++) i=(i>>>1)^((i&1)?0xedb88320:0)
+    return i
+  })
+  function crc32(data) {
+    let c=0xffffffff
+    for (const v of data) c=(c>>>8)^table[(c^v)&255]
+    return (c^0xffffffff)>>>0
+  }
+  function zip(files) {
+    const contents=[],directory=[]
+    let offset=0, size=0
+    for (const [key,value] of Object.entries(files)) {
+      const data=typeof value==='string'?bytes(value):value, name=bytes(key)
+      const checksum=crc32(data), local=new Uint8Array(30), entry=new Uint8Array(46)
+      const h=new DataView(local.buffer), d=new DataView(entry.buffer)
+      h.setUint32(0,0x04034b50,true)
+      h.setUint16(4,20,true); h.setUint16(6,0x800,true)
+      h.setUint16(12,33,true) // 1980-01-01
+      h.setUint32(14,checksum,true)
+      h.setUint32(18,data.length,true); h.setUint32(22,data.length,true)
+      h.setUint16(26,name.length,true)
+      d.setUint32(0,0x02014b50,true); d.setUint16(4,20,true)
+      entry.set(local.subarray(4),6)
+      d.setUint32(42,offset,true)
+      contents.push(local,name,data)
+      directory.push(entry,name)
+      offset+=local.length+name.length+data.length
+      size+=entry.length+name.length
+    }
+    const end=new Uint8Array(22), e=new DataView(end.buffer)
+    e.setUint32(0,0x06054b50,true)
+    e.setUint16(8,directory.length/2,true); e.setUint16(10,directory.length/2,true)
+    e.setUint32(12,size,true);e.setUint32(16,offset,true)
+    return new Blob([...contents,...directory,end],{type:'application/zip'})
+  }
+  function manifest(layout,frames,groups,fps) {
+    const {width,height,columns,rows,pivot,cells}=layout
+    return {
+      format:'PivotPatch',version:1,image:'sheet.png',fps,columns,rows,
+      cell:{width,height},pivot,animations:groups,
+      frames:cells.map(({x,y,dx,dy},i)=>({
+        x,y,width,height,drawOffset:{x:dx,y:dy},
+        sourceSize:{width:frames[i].width,height:frames[i].height}
+      }))
+    }
+  }
+  function godot(info) {
+    const {cell,pivot,fps,animations,frames}=info
+    const resource=[
+      `[gd_resource type="SpriteFrames" load_steps=${frames.length+2} format=3]`,
+      '[ext_resource type="Texture2D" path="res://pivotpatch/sheet.png" id="1_sheet"]'
+    ]
+    for (const [i,f] of frames.entries()) {
+      resource.push(`[sub_resource type="AtlasTexture" id="frame_${i}"]
+atlas = ExtResource("1_sheet")
+region = Rect2(${f.x}, ${f.y}, ${cell.width}, ${cell.height})
+filter_clip = true`)
+    }
+    const groups=animations.map(clip=>{
+      const list=Array.from({length:clip.count},(_,j)=>
+        `{"duration": 1.0, "texture": SubResource("frame_${clip.start+j}")}`)
+      return `{
+"frames": [${list.join(',\n')}],
+"loop": true,
+"name": &"${clip.name}",
+"speed": ${fps}.0
+}`
+    })
+    resource.push(`[resource]\nanimations = [${groups.join(',\n')}]\n`)
+    const scale=Math.min(8,640/cell.width,400/cell.height)
+    const zoom=scale>=1?Math.floor(scale):scale
+    const x=Math.round(400+(pivot.x-cell.width/2)*zoom)
+    const y=Math.round(240+(pivot.y-cell.height/2)*zoom)
+    const scene=`[gd_scene load_steps=2 format=3]
+
+[ext_resource type="SpriteFrames" path="res://pivotpatch/frames.tres" id="1_frames"]
+
+[node name="PivotPatch" type="AnimatedSprite2D"]
+texture_filter = 1
+position = Vector2(${x}, ${y})
+scale = Vector2(${zoom}, ${zoom})
+sprite_frames = ExtResource("1_frames")
+animation = &"${animations[0].name}"
+autoplay = "${animations[0].name}"
+centered = false
+offset = Vector2(${-pivot.x}, ${-pivot.y})
+`
+    const config=`config_version=5
+
+[application]
+config/name="PivotPatch Preview"
+run/main_scene="res://preview.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+window/size/viewport_width=800
+window/size/viewport_height=480
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+textures/default_filters/use_nearest_mipmap_filter=false
+environment/defaults/default_clear_color=Color(0.075, 0.105, 0.16, 1)
+`
+    return {'project.godot':config,'preview.tscn':scene,'pivotpatch/frames.tres':resource.join('\n\n')}
+  }
+  function bundle(png,info) {
+    return zip({
+      'pivotpatch/sheet.png':png,
+      'pivotpatch/sheet.json':JSON.stringify(info,null,2)+'\n',
+      ...godot(info),
+      'README.txt':`PivotPatch • Godot 4
+
+Unzip first. Import project.godot and open preview.tscn.
+The scene autoplays the first animation. Choose others in AnimatedSprite2D.
+For an existing project, copy the pivotpatch folder to res://pivotpatch.
+Assign frames.tres to an AnimatedSprite2D. Turn Centered off and set
+Offset to (${-info.pivot.x}, ${-info.pivot.y}). Use Nearest texture filtering for pixel art.
+Keep the folder path, or move it in the Godot editor after importing.
+
+解压后在 Godot 4 中导入 project.godot，打开 preview.tscn 查看第一段动画。
+在已有项目中，可把 pivotpatch 文件夹放在项目根目录，将 frames.tres 拖到
+AnimatedSprite2D 的 Sprite Frames。关闭 Centered，把 Offset 设为
+(${-info.pivot.x}, ${-info.pivot.y})。像素图建议使用 Nearest 纹理过滤。
+若要更改文件夹位置，导入后在 Godot 编辑器中移动。
+`
+    })
+  }
+  // Full-frame replacement keeps a transparent pixel from inheriting
+  // the previous pose. PNG chunk integers are big-endian, unlike ZIP.
+  function u32(value) {
+    const b=new Uint8Array(4)
+    new DataView(b.buffer).setUint32(0,value)
+    return b
+  }
+  function chunk(kind,...parts) {
+    const data=new Uint8Array(4+parts.reduce((n,b)=>n+b.length,0))
+    data.set(bytes(kind))
+    let i=4
+    for(const part of parts){data.set(part,i);i+=part.length}
+    return [u32(i-4),data,u32(crc32(data))]
+  }
+  async function animation(atlas,info,clip) {
+    const {width:w,height:h}=info.cell,{start,count}=clip
+    const pieces=[
+      Uint8Array.of(137,80,78,71,13,10,26,10),
+      ...chunk('IHDR',u32(w),u32(h),Uint8Array.of(8,6,0,0,0)),
+      ...chunk('acTL',u32(count),u32(0))
+    ]
+    let sequence=0
+    for(let i=0;i<count;i++) {
+      const {x,y}=info.frames[start+i],scanlines=new Uint8Array((4*w+1)*h)
+      for(let row=0;row<h;row++){
+        const k=4*((y+row)*atlas.width+x)
+        scanlines.set(atlas.data.subarray(k,k+4*w),1+row*(4*w+1))
+      }
+      const zlib=new Blob([scanlines]).stream().pipeThrough(new CompressionStream('deflate'))
+      const data=new Uint8Array(await new Response(zlib).arrayBuffer())
+      pieces.push(...chunk('fcTL',u32(sequence++),u32(w),u32(h),u32(0),u32(0),Uint8Array.of(0,1,0,info.fps,0,0)))
+      pieces.push(...(i===0?chunk('IDAT',data):chunk('fdAT',u32(sequence++),data)))
+    }
+    return new Blob([...pieces,...chunk('IEND')],{type:'image/png'})
+  }
+  return {crc32, zip, manifest, godot, bundle, animation}
+})()
+if (typeof module !== 'undefined') module.exports=Pack
+
+'use strict'
+const $=id=>document.getElementById(id)
+const icons={
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 17h.01',
+  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  github:'M9 21v-3.5c-4 1-4-2-6-2m12 5.5v-3c0-1-.3-1.8-1-2.4 3.2-.4 6-1.5 6-6 0-1.4-.5-2.7-1.5-3.6q.6-1.6 0-3.5Q17 2.5 15 4a12 12 0 0 0-6 0Q7 2.5 5.5 2.5 4.9 4.4 5.5 6C4.5 7 4 8.2 4 9.6c0 4.5 2.8 5.6 6 6-.7.6-1 1.5-1 2.4',
+  folder:'M3 19V5q0-1 1-1h6l2 3h8v4M3 19l3-8h16l-3 9H4Z',
+  download:'M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5',
+  compare:'M8 4H3v16h5m8 0h5V4h-5M12 2v20M6 12h1m10 0h1',
+  grid:'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18m6-18v18',
+  plus:'M4 12h16M12 4v16',minus:'M4 12h16',prev:'M5 5v14m14 0V5L9 12z',next:'M19 5v14M5 5v14l10-7z',
+  pause:'M6 5h4v14H6zM14 5h4v14h-4z',play:'M7 3v18l14-9z',
+  film:'M2 4h20v16H2zM7 4v16M17 4v16M2 9h5m10 0h5M2 15h5m10 0h5',
+  alert:'M12 2 2 21h20L12 2ZM12 9v5m0 3v.1',align:'M3 6h6m4 0h8M9 4v4m-6 4h12m4 0h2m-6-2v4M3 18h3m4 0h11M6 16v4',
+  undo:'M4 5v6h6M4 11q4-6 9-5 7 0 7 7 0 6-7 6H8',redo:'M20 5v6h-6m6 0q-4-6-9-5-7 0-7 7 0 6 7 6h5',
+  target:'M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6m4-3h10M12 7v10',
+  pin:'M19 10q0 5-7 12-7-7-7-12a7 7 0 0 1 14 0M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  center:'M2 12h20M5 7h14v10H5zM12 3v18',bottom:'M3 20h18M6 16h4V4H6zM14 16h4V9h-4z',
+  reset:'M4 5v6h6M4 11a8 8 0 1 1 2 7',cross:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 1v5m0 12v5M1 12h5m12 0h5',
+  layers:'M3 8l9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5',
+  shield:'M12 2 3 6v5q1 8 9 11 8-3 9-11V6zM8 12l3 3 5-6',
+  save:'M4 3h13l4 4v14H3V3zM7 3v6h9V3M8 21v-8h8v8',
+  close:'M5 5l14 14M5 19 19 5'
+}
+function icon(name) {
+  const ns='http://www.w3.org/2000/svg'
+  const svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  p.setAttribute('d',icons[name])
+  svg.append(p)
+  return svg
+}
+function label(el,s) {
+  el.setAttribute('aria-label',s)
+  el.title=s
+}
+const labels=[...document.querySelectorAll('[data-zh]')]
+for (const el of labels) el.dataset.en=el.textContent
+const lang=new URLSearchParams(location.search).get('lang')
+let zh=lang==='zh' || (lang!=='en' && navigator.language.startsWith('zh'))
+const tr=(cn,en)=>zh?cn:en
+let frames=[],groups=[],current=0,sourceName='',demo=false,dirty=false,selected=0
+let playing=false, timer=0, fps=8, mode='',gesture=null,zoom=0,view,background
+let undo=[],redo=[],atlasInfo=null
+const pressed=id=>$(id).getAttribute('aria-pressed')==='true'
+const press=(id,value)=>$(id).setAttribute('aria-pressed',value?'true':'false')
+const cycle=()=>selected?groups[selected-1]:{start:0,count:frames.length}
+const num=i=>String(i+1).padStart(2,'0')
+const review=f=>f.state==='check'||f.state==='blank'
+const now=()=>frames[current]
+let toastTimer
+function notice(message) {
+  clearTimeout(toastTimer)
+  $('toast').textContent=message
+  $('toast').hidden=false
+  toastTimer=setTimeout(()=>$('toast').hidden=true,3500)
+}
+function translate() {
+  document.documentElement.lang=tr('zh-CN','en')
+  document.title=tr('PivotPatch 定帧 · 精灵动画对齐','PivotPatch · Sprite alignment')
+  for(const el of labels) el.textContent=el.dataset[tr('zh','en')]
+  $('language').textContent=tr('English','中文')
+  for(const el of document.querySelectorAll('[data-icon]')) {
+    el.querySelector('svg')?.remove()
+    el.prepend(icon(el.dataset.icon))
+  }
+  for(const [id,cn,en] of [
+    ['help','使用指南','Quick guide'],['zoomOut','缩小','Zoom out'],['zoomIn','放大','Zoom in'],['zoomFit','适应画面','Fit to view'],
+    ['back','透明背景方格','Grid background'],['undo','撤销','Undo'],['redo','重做','Redo'],
+    ['previous','上一帧','Previous frame'],['next','下一帧','Next frame'],['fps','每秒帧数','Frames per second'],
+    ['seek','当前帧','Current frame'],['clips','预览动画','Preview animation'],['x','当前帧水平偏移','Frame offset X'],
+    ['y','当前帧垂直偏移','Frame offset Y'],['before','原始帧','Original sprite'],['after','调整当前帧的位置','Edit aligned sprite'],
+    ['atlas','图集预览','Export preview'],['slicePreview','切片预览','Grid preview']
+  ]) label($(id),tr(cn,en))
+  for(const el of document.querySelectorAll('button.close.square')) label(el,tr('关闭','Close'))
+  for(const el of document.querySelectorAll('[data-step]')) {
+    label(el,(+el.dataset.step>0?tr('增加','Increase '):tr('减少','Decrease '))+el.dataset.axis.toUpperCase())
+  }
+  $('toast').hidden=true
+  if(frames.length) refresh()
+}
+function configure(name,list,clips,example=false,speed=8) {
+  playback(false)
+  frames=list; groups=clips; current=0; selected=0
+  sourceName=name; demo=example; dirty=false
+  undo=[]; redo=[]; gesture=null; zoom=0
+  fps=speed; $('fps').value=speed
+  $('outCols').value=groups.length>1?groups[0].count:Math.min(frames.length,8)
+  $('pad').value=1
+  $('axis').value='xy'
+  setMode('')
+  refresh()
+}
+function loadDemo() {
+  const list=Moss.drift.map((_,i)=>{
+    const f=toFrame(Moss.draw(i),64,64)
+    f.origin={x:32,y:54}
+    Pivot.align(f,f.origin,'xy','raw')
+    return f
+  })
+  configure('Moss',list,Pivot.clips(list.length,list.length),true)
+  track(Moss.badge,false)
+  dirty=false
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
+  else select(4)
+}
+function refresh() {
+  $('demo').hidden=!demo
+  $('title').textContent=demo?tr('苔灯信使','Moss the courier'):sourceName
+  $('title').title=$('title').textContent
+  const f=frames[0], same=frames.every(a=>a.width===f.width&&a.height===f.height)
+  $('meta').textContent=[frames.length+tr(' 帧',frames.length===1?' frame':' frames'),same?f.width+' × '+f.height+' px':tr('混合尺寸','Mixed sizes'),
+    groups.length+tr(' 段动画',groups.length===1?' animation':' animations')].join('  ·  ')
+  $('clips').hidden=groups.length===1
+  $('clips').replaceChildren(new Option(tr('全部','All clips'),0),...groups.map((g,i)=>new Option(g.name,i+1)))
+  $('clips').value=selected
+  $('outCols').max=frames.length
+  makeTimeline()
+  setMode('')
+  updateStatus()
+  updateControls()
+  fit()
+  playback(playing)
+}
+function makeTimeline() {
+  const group=cycle()
+  const children=document.createDocumentFragment()
+  for (let i=group.start;i<group.start+group.count;i++) {
+    const f=frames[i], btn=document.createElement('button'),c=document.createElement('canvas')
+    btn.type='button';btn.className='frame';btn.id='f'+i
+    c.width=c.height=96
+    const ctx=c.getContext('2d')
+    ctx.imageSmoothingEnabled=false
+    if (f.ink) {
+      const {left,top,right,bottom}=f.ink, w=right-left,h=bottom-top, k=88/Math.max(w,h)
+      ctx.drawImage(f.canvas,left,top,w,h,Math.round((96-w*k)/2),Math.round((96-h*k)/2),Math.round(w*k),Math.round(h*k))
+    }
+    btn.append(c,num(i))
+    btn.onclick=()=>{playback(false);setMode('');select(i)}
+    children.append(btn)
+  }
+  $('frames').replaceChildren(children)
+  $('seek').min=group.start+1
+  $('seek').max=group.start+group.count
+  $('seek').disabled=group.count<2
+  for(const id of ['next','play','previous']) $(id).disabled=group.count<2
+}
+function updateStatus() {
+  const pending=frames.filter(review).length
+  $('review').hidden=!pending
+  $('review').replaceChildren(icon('alert'),pending+tr(' 帧需复核',' to review'))
+  $('aligned').hidden=!!pending
+  $('aligned').textContent=frames.filter(f=>f.state!=='raw').length+' / '+frames.length+tr(' 已调整',' adjusted')
+  $('undo').disabled=!undo.length
+  $('redo').disabled=!redo.length
+  frames.forEach((f,i)=>{
+    const el=$('f'+i)
+    if (!el) return
+    el.dataset.state=f.state
+    label(el,tr('第 '+num(i)+' 帧','Frame '+num(i))+(review(f)?tr(' · 需要复核',' · review'):''))
+  })
+}
+function updateControls() {
+  const f=now()
+  if(!f) return
+  $('frames').querySelector('[aria-current]')?.removeAttribute('aria-current')
+  const btn=$('f'+current)
+  if(btn){
+    btn.setAttribute('aria-current','true')
+    const box=btn.getBoundingClientRect(),rail=$('frames'),bounds=rail.getBoundingClientRect()
+    if(box.left<bounds.left||box.right>bounds.right) rail.scrollLeft+=box.left-bounds.left-6
+  }
+  $('current').textContent=num(current)+' / '+num(frames.length-1)
+  $('editing').textContent='#'+num(current)
+  $('seek').value=current+1
+  const g=cycle()
+  $('seek').style.setProperty('--pos',(current-g.start)/Math.max(1,g.count-1)*100+'%')
+  $('x').value=f.origin.x-f.x
+  $('y').value=f.origin.y-f.y
+}
+function select(i) {
+  current=i
+  updateControls()
+  paint()
+}
+function advance(step) {
+  const {start,count}=cycle()
+  select(start+(current-start+step+count)%count)
+}
+function playback(on) {
+  clearInterval(timer)
+  playing=!!on && cycle().count>1
+  $('play').replaceChildren(icon(playing?'pause':'play'))
+  label($('play'),playing?tr('暂停','Pause'):tr('播放','Play'))
+  if (playing) {
+    setMode('')
+    timer=setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')) advance(1)},1000/fps)
+  }
+}
+function setMode(value) {
+  mode=value
+  $('prompt').hidden=!mode
+  $('prompt').textContent=mode==='match'?tr('在右图拖出选框，按 Esc 取消','Draw on the right. Esc cancels.'):tr('在右图点选支点，按 Esc 取消','Pick a pivot on the right. Esc cancels.')
+  $('after').parentElement.classList.toggle('selecting',!!mode)
+  press('track',mode==='match');press('pin',mode==='pin')
+}
+function snapshot() {
+  return {points:frames.map(({x,y,state})=>({x,y,state})),current,selected}
+}
+function remember(saved=snapshot()) {
+  undo.push(saved)
+  if(undo.length>80)undo.shift()
+  redo=[];dirty=true
+}
+function restore(from,to) {
+  if(!from.length || gesture) return
+  playback(false)
+  const saved=from.pop()
+  to.push(snapshot())
+  current=saved.current;selected=saved.selected
+  saved.points.forEach((p,i)=>Object.assign(frames[i],p))
+  dirty=true;zoom=0
+  refresh()
+}
+function finishEdit(refit=false) {
+  setMode('')
+  updateStatus();updateControls()
+  if(refit){zoom=0;fit()}else paint()
+}
+function adjust(axis,value) {
+  playback(false)
+  if (!now().ink || !Number.isFinite(value)) {updateControls();return}
+  remember()
+  Pivot.align(now(),{[axis]:now().origin[axis]-Math.round(value)},axis,'manual')
+  finishEdit()
+}
+function nudge(axis,step) {
+  adjust(axis,now().origin[axis]-now()[axis]+step)
+}
+function track(rect,announce=true) {
+  let tpl
+  try { tpl=Pivot.template(now(),rect) }
+  catch(error) {notice(error.message==='flat'?tr('选区颜色太单一，请框住有明暗变化的细节。','Choose a more distinct patch with some contrast.'):tr('请在角色上框选至少 2 × 2 个像素。','Select at least 2 × 2 source pixels.'));return}
+  remember()
+  for (const f of targets()) {
+    if(!f.ink)continue
+    if(f===now()){f.state='reference';continue}
+    const m=Pivot.match(f,tpl)
+    if(m) Pivot.align(f,m,$('axis').value,'tracked')
+    else f.state='check'
+  }
+  finishEdit(true)
+  if(announce) {
+    const count=frames.filter(review).length
+    notice(count?tr(`${count} 帧未能确定匹配，保留原位，请复核。`,`${count} uncertain frames kept their positions. Review them before export.`):
+      tr('匹配完成。播放或逐帧检查结果。','Matched. Play or step through to check.'))
+  }
+}
+
+// Use the same transform for both views, including when the frames have
+// different dimensions. Recomputing it per frame would hide real drift.
+function fit() {
+  if (!frames.length) return
+  const w=$('after').clientWidth,h=$('after').clientHeight
+  if(!w || !h) return
+  const ground=Math.round(h*.80)
+  if(!background||w!==view.w||h!==view.h) {
+    for (const c of [$('before'),$('after')]) { c.width=w;c.height=h }
+    background=forest(w,h,ground)
+  }
+  let side=1,above=1,below=0
+  const bases=[]
+  for (const f of frames) {
+    if(!f.ink)continue
+    const b=f.ink
+    bases.push(f.solid.bottom-f.y)
+    for (const p of [f,f.origin]) {
+      side=Math.max(side,p.x-b.left,b.right-p.x)
+      above=Math.max(above,p.y-b.top)
+      below=Math.max(below,b.bottom-p.y)
+    }
+  }
+  const base=bases.sort((a,b)=>a-b)[Math.floor(bases.length/2)]||0
+  const available=Math.min(12,(w-16)/2/side,(h-48)/(above+below),(ground-30)/Math.max(1,above+base))
+  const auto=available>=1?Math.floor(available):available
+  const k=zoom||auto
+  const y=Math.round(Pivot.clamp(ground-base*k,Math.min(h-16-below*k,32+above*k),h-16-below*k))
+  view={w,h,k,x:Math.floor(w/2),y:zoom?Math.round(ground-base*k):y,auto}
+  $('zoomFit').textContent=k>=1?k+'×':Number((k*100).toFixed(1))+'%'
+  label($('zoomFit'),$('zoomFit').textContent+tr(' · 适应画面',' · Fit to view'))
+  $('zoomIn').disabled=k>=64
+  $('zoomOut').disabled=k<=Math.min(auto,0.025)
+  paint()
+}
+function drawSprite(ctx,f,point) {
+  const {x,y,k}=view
+  ctx.drawImage(f.canvas,Math.round(x-point.x*k),Math.round(y-point.y*k),f.width*k,f.height*k)
+}
+function rectFor(a,b) {
+  const f=now(), x=Pivot.clamp(Math.min(a.x,b.x),0,f.width), y=Pivot.clamp(Math.min(a.y,b.y),0,f.height)
+  return {x,y,width:Pivot.clamp(Math.max(a.x,b.x),0,f.width)-x,height:Pivot.clamp(Math.max(a.y,b.y),0,f.height)-y}
+}
+function paint() {
+  if(!view||!frames.length)return
+  const f=now(), {w,h,k,x,y}=view
+  for(const right of [false,true]){
+    const ctx=$(right?'after':'before').getContext('2d')
+    ctx.imageSmoothingEnabled=false
+    ctx.clearRect(0,0,w,h)
+    if(!pressed('back')) ctx.drawImage(background,0,0,w,h)
+    if(pressed('guides')) {
+      ctx.save()
+      ctx.strokeStyle='#c3fff97d';ctx.setLineDash([4,5])
+      ctx.beginPath()
+      ctx.moveTo(x+.5,0);ctx.lineTo(x+.5,h)
+      ctx.moveTo(0,y+.5);ctx.lineTo(w,y+.5)
+      ctx.stroke();ctx.restore()
+    }
+    const {start,count}=cycle()
+    if(right&&pressed('onion')&&count>1) {
+      const prev=frames[start+(current-start+count-1)%count]
+      ctx.globalAlpha=.36;drawSprite(ctx,prev,prev);ctx.globalAlpha=1
+    }
+    drawSprite(ctx,f,right?f:f.origin)
+    if(pressed('guides')){
+      ctx.save()
+      ctx.translate(x+.5,y+.5)
+      ctx.strokeStyle='#121f29';ctx.lineWidth=3
+      ctx.beginPath()
+      ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(0,-9);ctx.lineTo(0,9)
+      ctx.stroke()
+      ctx.lineWidth=1;ctx.strokeStyle=right?'#6dffce':'#ffcb85';ctx.stroke()
+      ctx.restore()
+    }
+    if(right&&gesture?.mode==='match'){
+      const rect=rectFor(gesture.start,gesture.at)
+      const box=[x+(rect.x-f.x)*k,y+(rect.y-f.y)*k,rect.width*k,rect.height*k]
+      ctx.save()
+      ctx.fillStyle='#84ffdc30';ctx.fillRect(...box)
+      ctx.strokeStyle='#172131';ctx.lineWidth=2;ctx.strokeRect(...box)
+      ctx.strokeStyle='#acffe1';ctx.setLineDash([4,3]);ctx.strokeRect(...box)
+      ctx.restore()
+    }
+  }
+}
+function cursor(event) {
+  const box=$('after').getBoundingClientRect()
+  return {
+    x:Math.round((event.clientX-box.left-view.x)/view.k)+now().x,
+    y:Math.round((event.clientY-box.top-view.y)/view.k)+now().y
+  }
+}
+function cancelGesture(){
+  if(gesture)Object.assign(now(),gesture.saved.points[current])
+  gesture=null
+  finishEdit()
+}
+$('after').onpointerdown=e=>{
+  if(e.button!==0||gesture||!e.isPrimary)return
+  playback(false)
+  $('after').setPointerCapture(e.pointerId)
+  const start=cursor(e)
+  gesture={id:e.pointerId,start,at:start,mode,saved:snapshot(),clientX:e.clientX,clientY:e.clientY}
+}
+$('after').onpointermove=e=>{
+  if(gesture?.id!==e.pointerId)return
+  gesture.at=cursor(e)
+  if(!gesture.mode){
+    const p=gesture.saved.points[current]
+    Pivot.align(now(),{
+      x:p.x-Math.round((e.clientX-gesture.clientX)/view.k),
+      y:p.y-Math.round((e.clientY-gesture.clientY)/view.k)
+    },'xy','manual')
+    updateControls()
+  }
+  paint()
+}
+$('after').onpointercancel=e=>{if(gesture?.id===e.pointerId)cancelGesture()}
+$('after').onpointerup=e=>{
+  if(gesture?.id!==e.pointerId)return
+  const g=gesture,end=cursor(e)
+  gesture=null
+  if(g.mode==='match'){
+    paint();track(rectFor(g.start,end))
+    return
+  }
+  const p=g.saved.points[current]
+  if(g.mode==='pin') Pivot.align(now(),end,'xy','manual')
+  if(p.x!==now().x||p.y!==now().y||(g.mode&&now().ink)) remember(g.saved)
+  else Object.assign(now(),p)
+  finishEdit(!!g.mode)
+}
+
+function zoomBy(direction) {
+  const k=view.k
+  zoom=direction>0 ? (k<1?Math.min(k*2,1):Math.min(64,k+1)) : (k<=1?k/2:k-1)
+  fit()
+}
+$('zoomOut').onclick=()=>zoomBy(-1)
+$('zoomIn').onclick=()=>zoomBy(1)
+$('zoomFit').onclick=()=>{zoom=0;fit()}
+for(const id of ['guides','onion','back']) $(id).onclick=()=>{
+  press(id,!pressed(id))
+  document.querySelector('.screens').classList.toggle('grid',pressed('back'))
+  paint()
+}
+$('play').onclick=()=>playback(!playing)
+$('previous').onclick=()=>{playback(false);setMode('');advance(-1)}
+$('next').onclick=()=>{playback(false);setMode('');advance(1)}
+$('seek').oninput=()=>{playback(false);setMode('');select(+$('seek').value-1)}
+for(let i=1;i<=30;i++)$('fps').append(new Option(i,i))
+$('fps').onchange=()=>{ fps=+$('fps').value;dirty=true;playback(playing) }
+$('clips').onchange=()=>{
+  selected=+$('clips').value
+  current=cycle().start
+  refresh()
+}
+$('review').onclick=()=>{
+  playback(false)
+  for(let i=1;i<=frames.length;i++) {
+    const j=(current+i)%frames.length
+    if(review(frames[j])) {
+      current=j;selected=0;refresh()
+      if(!now().ink)notice(tr('此帧完全透明，导出时保留空帧。','This transparent frame stays empty on export.'))
+      break
+    }
+  }
+}
+$('undo').onclick=()=>restore(undo,redo)
+$('redo').onclick=()=>restore(redo,undo)
+function choose(action) {
+  playback(false)
+  setMode(mode===action?'':action)
+  if(mode) $('after').scrollIntoView({block:'nearest'})
+}
+$('pin').onclick=()=>choose('pin')
+$('track').onclick=()=>choose('match')
+$('reset').onclick=()=>{
+  playback(false);remember()
+  Pivot.align(now(),now().origin,'xy','raw')
+  finishEdit()
+}
+function targets() {
+  const {start,count}=cycle()
+  return frames.slice(start,start+count)
+}
+for(const id of ['feet','center'])$(id).onclick=()=>{
+  playback(false);remember()
+  for(const f of targets())Pivot.align(f,Pivot.point(f,id==='feet'?'bottom':'center'),$('axis').value,'automatic')
+  finishEdit(true)
+}
+for (const el of document.querySelectorAll('[data-step]'))el.onclick=()=>nudge(el.dataset.axis,+el.dataset.step)
+for(const axis of ['x','y']) {
+  $(axis).onfocus=()=>playback(false)
+  $(axis).onchange=()=>adjust(axis,$(axis).valueAsNumber)
+  $(axis).onkeydown=e=>{if(e.key==='Enter')$(axis).blur()}
+}
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select,textarea')||e.altKey)return
+  if(e.key==='Escape') {cancelGesture();return}
+  if(gesture)return
+  if(e.metaKey||e.ctrlKey) {
+    if(e.key.toLowerCase()==='z') {
+      e.preventDefault()
+      $(e.shiftKey?'redo':'undo').click()
+    } else if(e.key.toLowerCase()==='y') {e.preventDefault();$('redo').click()}
+    return
+  }
+  if(e.code==='Space'&&!e.target.closest('button,a')){e.preventDefault();playback(!playing);return}
+  const axis={ArrowLeft:'x',ArrowRight:'x',ArrowUp:'y',ArrowDown:'y'}[e.key]
+  if(axis){
+    e.preventDefault()
+    nudge(axis,(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)*(e.shiftKey?8:1))
+  }
+})
+$('language').onclick=()=>{zh=!zh;translate()}
+$('help').onclick=()=>$('guide').showModal()
+for(const el of document.querySelectorAll('dialog .close'))el.onclick=()=>el.closest('dialog').close()
+$('offline').hidden=location.protocol==='file:'
+$('sample').onclick=()=>{
+  if(!dirty||confirm(tr('替换当前未保存的内容？','Replace unsaved changes?'))) loadDemo()
+}
+new ResizeObserver(fit).observe($('after'))
+
+'use strict'
+function surface(w,h) {
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c
+}
+function toFrame(data,w,h) {
+  const f=Pivot.frame(data,w,h)
+  f.canvas=surface(w,h)
+  f.canvas.getContext('2d').putImageData(new ImageData(data,w,h),0,0)
+  return f
+}
+function extract(bitmap,box={x:0,y:0,width:bitmap.width,height:bitmap.height}) {
+  const {x,y,width:w,height:h}=box
+  const c=surface(w,h),ctx=c.getContext('2d')
+  ctx.drawImage(bitmap,x,y,w,h,0,0,w,h)
+  const f=Pivot.frame(ctx.getImageData(0,0,w,h).data,w,h)
+  f.canvas=c
+  return f
+}
+function download(blob,name) {
+  if(!blob)throw Error('download')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(blob);a.download=name
+  document.body.append(a);a.click();a.remove()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+const jsonFile=obj=>new Blob([JSON.stringify(obj,null,2)+'\n'],{type:'application/json'})
+const toPNG=c=>new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error('download')),'image/png'))
+$('save').onclick=()=>{
+  try {
+    const data={format:'PivotPatch project',version:1,name:sourceName,fps,current,selected,
+      rowSize:groups[0].count,frames:frames.map(f=>({
+        image:f.canvas.toDataURL('image/png'),origin:f.origin,x:f.x,y:f.y,state:f.state
+      }))}
+    const blob=jsonFile(data)
+    if (blob.size>128*1024*1024)throw Error('size')
+    download(blob,'sprites.pivot.json')
+    dirty=false
+  } catch { notice(tr('保存失败，请检查内存并重试。','Could not save. Check available memory and try again.')) }
+}
+$('rawDemo').onclick=async()=>{
+  const c=surface(64*Moss.drift.length,64)
+  Moss.drift.forEach((_,i)=>c.getContext('2d').putImageData(new ImageData(Moss.draw(i),64,64),64*i,0))
+  download(await toPNG(c),'Moss.png')
+}
+
+// Read dimensions before allocating decoded pixels. APNG declares its
+// animation before IDAT, even when the first frame is a still poster.
+async function dimensions(blob) {
+  const bytes=new Uint8Array(await blob.slice(0,32).arrayBuffer())
+  const u=new DataView(bytes.buffer), tag=(i,n=4)=>String.fromCharCode(...bytes.subarray(i,i+n))
+  if(bytes.length>=24&&u.getUint32(0)===0x89504e47&&u.getUint32(4)===0x0d0a1a0a&&tag(12)==='IHDR'){
+    let pos=33
+    for(let i=0;i<1024&&pos+8<=blob.size;i++){
+      const head=new DataView(await blob.slice(pos,pos+8).arrayBuffer())
+      if(head.getUint32(4)===0x6163544c) throw Error('animated')
+      if(head.getUint32(4)===0x49444154)return [u.getUint32(16),u.getUint32(20)]
+      pos+=12+head.getUint32(0)
+    }
+  }
+  if(bytes.length>=30&&tag(0)==='RIFF'&&tag(8)==='WEBP'){
+    if(tag(12)==='VP8X'){
+      if(bytes[20]&2)throw Error('animated')
+      const size=i=>u.getUint16(i,true)+(bytes[i+2]<<16)+1
+      return [size(24),size(27)]
+    }
+    if(tag(12)==='VP8L'&&bytes[20]===47) {
+      const bits=u.getUint32(21,true)
+      return [(bits&16383)+1,((bits>>>14)&16383)+1]
+    }
+    if(tag(12)==='VP8 ')return [u.getUint16(26,true)&16383,u.getUint16(28,true)&16383]
+  }
+  throw Error('image')
+}
+async function decode(blob,budget) {
+  const [w,h]=await dimensions(blob)
+  Pivot.checkSize(w,h)
+  budget.total+=w*h
+  if(budget.total>Pivot.MAX_PIXELS)throw Error('size')
+  const image=await createImageBitmap(blob)
+  if(image.width!==w||image.height!==h){image.close();throw Error('image')}
+  return image
+}
+async function readFrame(file,budget) {
+  const bitmap=await decode(file,budget)
+  try{return extract(bitmap)}finally{bitmap.close()}
+}
+function validPoint(p) {
+  return p&&[p.x,p.y].every(v=>Number.isInteger(v)&&v>=-Pivot.MAX_SIDE&&v<=Pivot.MAX_SIDE*2)
+}
+async function project(file,token) {
+  const data=JSON.parse(await file.text()),list=[]
+  if(data?.format!=='PivotPatch project'||data.version!==1||typeof data.name!=='string'||
+      !Array.isArray(data.frames)||!Number.isInteger(data.fps)||data.fps<1||data.fps>30)throw Error('project')
+  const clips=Pivot.clips(data.frames.length,data.rowSize),budget={total:0}
+  for (const item of data.frames) {
+    if(token!==loadToken)return
+    if (!validPoint(item)||!validPoint(item.origin)||typeof item.image!=='string'||
+        !item.image.startsWith('data:image/png;base64,')||
+        !['raw','blank','check','manual','automatic','tracked','reference'].includes(item.state))throw Error('project')
+    const bin=atob(item.image.slice(22))
+    const bytes=new Uint8Array(bin.length)
+    for(let i=0;i<bytes.length;i++)bytes[i]=bin.charCodeAt(i)
+    const f=await readFrame(new Blob([bytes],{type:'image/png'}),budget)
+    f.origin={x:item.origin.x,y:item.origin.y}
+    if(f.ink) Pivot.align(f,item,'xy',item.state==='blank'?'check':item.state)
+    else {f.x=item.x;f.y=item.y}
+    list.push(f)
+  }
+  return {name:data.name.slice(0,200),list,clips,speed:data.fps,selected:data.selected,current:data.current}
+}
+let staged=null,loadToken=0
+function clearPending() {
+  loadToken++
+  staged?.sheet?.close()
+  staged=null
+  $('importNow').disabled=true;$('slicer').hidden=true
+  $('fileInfo').textContent=''
+  $('files').value=''
+}
+function openImport() {
+  clearPending()
+  if(!$('importer').open)$('importer').showModal()
+}
+$('open').onclick=openImport
+$('importer').onclose=()=>{if(!$('importer').open)clearPending()}
+$('browse').onclick=()=>$('files').click()
+$('files').onchange=()=>chooseFiles([...$('files').files])
+function errorText(err) {
+  if(err.message==='size')return tr('最多 160 帧，单边 8192 px，像素总数 1677 万，文件合计 128 MiB。','Limit: 160 frames, 8,192 px per side, 16.7 MP total and 128 MiB of files.')
+  if(err.message==='animated')return tr('动图请先拆成单帧再导入。','Split animated images into individual frames first.')
+  if(err.message==='grid')return tr('每格宽高必须为正整数，请检查行列、间距和边距。','Each cell needs a whole number of pixels. Check rows, columns, gap and margin.')
+  if(err.message==='blank')return tr('所有帧均透明。请选择有内容的图像。','Every frame is empty. Choose an image with visible pixels.')
+  return tr('无法读取。请使用静态 PNG / WebP 或有效的 .pivot.json 文件。','Could not read this file. Use still PNG / WebP or a valid .pivot.json file.')
+}
+async function chooseFiles(files) {
+  if(!files.length)return
+  openImport()
+  const token=loadToken,budget={total:0}
+  $('fileInfo').textContent=tr('正在读取…','Reading…')
+  try {
+    if(files.length>Pivot.MAX_FRAMES||files.reduce((n,f)=>n+f.size,0)>128*1024*1024)throw Error('size')
+    const order=new Intl.Collator('en',{numeric:true,sensitivity:'base'})
+    files.sort((a,b)=>order.compare(a.name,b.name))
+    const first=files[0],name=first.name.slice(0,200)
+    let ready
+    if(files.length===1&&/\.json$/i.test(name)) {
+      ready=await project(first,token)
+    } else if(files.length===1) {
+      const sheet=await decode(first,budget)
+      if(token!==loadToken){sheet.close();return}
+      staged={name,sheet}
+      for(const id of ['cols','rows','gap','margin'])$(id).value=$(id).defaultValue
+      $('splitRows').checked=true
+      $('slicer').hidden=false
+      drawSlices()
+      return
+    } else {
+      const list=[]
+      for(const file of files) {
+        if(token!==loadToken)return
+        list.push(await readFrame(file,budget))
+      }
+      ready={name,list,clips:Pivot.clips(list.length,list.length)}
+    }
+    if(token!==loadToken)return
+    if(!ready.list.some(f=>f.ink)) throw Error('blank')
+    staged=ready
+    $('fileInfo').textContent=ready.name+' · '+ready.list.length+tr(' 帧',' frames')
+    $('importNow').disabled=false
+  } catch(error) {
+    if(token===loadToken) $('fileInfo').textContent=errorText(error)
+  }
+}
+function drawSlices(){
+  const {sheet,name}=staged, {width:w,height:h}=sheet
+  const k=Math.min(900/w,390/h,8),c=$('slicePreview')
+  c.width=Math.max(1,Math.round(k*w));c.height=Math.max(1,Math.round(k*h))
+  const ctx=c.getContext('2d')
+  ctx.imageSmoothingEnabled=k<1;ctx.drawImage(sheet,0,0,c.width,c.height)
+  try {
+    const boxes=Pivot.grid(w,h,...['cols','rows','gap','margin'].map(id=>$(id).valueAsNumber))
+    ctx.strokeStyle='#82f7cd';ctx.lineWidth=1.5
+    for(const b of boxes)ctx.strokeRect(b.x*k+.5,b.y*k+.5,b.width*k-1,b.height*k-1)
+    $('fileInfo').textContent=name+' · '+w+' × '+h+' → '+boxes.length+tr(' 帧',' frames')+' · '+boxes[0].width+' × '+boxes[0].height+' px'
+    $('importNow').disabled=false
+    staged.boxes=boxes
+  } catch(error) {
+    $('fileInfo').textContent=errorText(error);$('importNow').disabled=true
+  }
+}
+for(const id of ['cols','rows','gap','margin'])$(id).oninput=drawSlices
+$('importNow').onclick=()=>{
+  try {
+    const {name,sheet,boxes,speed}=staged
+    const list=sheet?boxes.map(b=>extract(sheet,b)):staged.list
+    const clips=sheet?Pivot.clips(list.length,$('splitRows').checked?+$('cols').value:list.length):staged.clips
+    const first=list.find(f=>f.ink)
+    if(!first)throw Error('blank')
+    if(dirty&&!confirm(tr('替换当前未保存的内容？','Replace unsaved changes?')))return
+    if(!speed) {
+      // Shift the shared baseline into view without removing any motion.
+      const bottom=first.solid.bottom-first.height
+      for(const f of list) f.y=f.origin.y=f.height+bottom
+    }
+    configure(name,list,clips,false,speed)
+    if(Number.isInteger(staged.selected)&&staged.selected>=0&&staged.selected<=clips.length)selected=staged.selected
+    const {start,count}=cycle(),i=staged.current
+    current=Number.isInteger(i)&&i>=start&&i<start+count?i:start
+    refresh()
+    $('importer').close()
+  } catch(error) {$('fileInfo').textContent=errorText(error)}
+}
+document.addEventListener('dragover',e=>{
+  if(!e.dataTransfer.types.includes('Files'))return
+  e.preventDefault()
+  if(!document.querySelector('dialog[open]'))$('drop').hidden=false
+})
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
+document.addEventListener('drop',e=>{
+  e.preventDefault();$('drop').hidden=true
+  if(!document.querySelector('#guide[open],#exporter[open]'))chooseFiles([...e.dataTransfer.files])
+})
+let encoding=false
+function updateAnimationButton() {
+  const el=$('apng')
+  el.hidden=cycle().count===1||typeof CompressionStream==='undefined'
+  el.disabled=!atlasInfo||encoding
+  el.replaceChildren(icon('play'),encoding?tr('正在编码…','Encoding…'):
+    tr('透明动图 APNG','Animated PNG')+' · '+(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS')
+}
+$('apng').onclick=async()=>{
+  const info=atlasInfo,clip=cycle()
+  if(!info||encoding)return
+  encoding=true;updateAnimationButton()
+  try{
+    const c=$('atlas'),atlas=c.getContext('2d').getImageData(0,0,c.width,c.height)
+    download(await Pack.animation(atlas,info,clip),'aligned'+(clip.name?'-'+clip.name:'')+'.png')
+  }catch{
+    $('geometry').textContent=tr('动图编码失败，请尝试更小的图集。','Could not encode animation. Try a smaller sheet.')
+  }finally{
+    encoding=false;updateAnimationButton()
+  }
+}
+function renderAtlas() {
+  const c=$('atlas')
+  try {
+    const cols=$('outCols').valueAsNumber,pad=$('pad').valueAsNumber
+    if(cols>frames.length||!$('pad').validity.valid||!$('outCols').validity.valid)throw Error('columns')
+    const layout=Pivot.layout(frames,cols,pad)
+    c.width=layout.width*cols;c.height=layout.height*layout.rows
+    const ctx=c.getContext('2d')
+    ctx.imageSmoothingEnabled=false
+    layout.cells.forEach(({x,y,dx,dy},i)=>{
+      const f=frames[i]
+      if(!f.ink)return
+      const {left,top,right,bottom}=f.ink,w=right-left,h=bottom-top
+      ctx.drawImage(f.canvas,left,top,w,h,x+dx+left,y+dy+top,w,h)
+    })
+    atlasInfo=Pack.manifest(layout,frames,groups,fps)
+    $('geometry').textContent=c.width+' × '+c.height+' px · '+tr('每格 ','cell ')+layout.width+' × '+layout.height+
+        ' · '+tr('支点 ','pivot ')+layout.pivot.x+', '+layout.pivot.y
+  } catch(err) {
+    c.width=c.height=1;atlasInfo=null
+    $('geometry').textContent=err.message==='size'?tr('图集过大。请调整每行帧数或减少留白。','Atlas too large. Adjust columns or reduce padding.'):
+      tr('每行 1 到 '+frames.length+' 帧，留白 0 到 32 px。','Use 1 to '+frames.length+' columns and 0 to 32 px of padding.')
+  }
+  c.hidden=!atlasInfo
+  updateAnimationButton()
+  for(const id of ['zip','png','json'])$(id).disabled=!atlasInfo
+}
+$('export').onclick=()=>{
+  playback(false);setMode('')
+  const n=frames.filter(review).length
+  $('pending').hidden=!n
+  $('pending').textContent=tr(n+' 帧仍需复核。可返回检查，或按当前位置导出。',n+' frames need review. Go back to check or export as shown.')
+  $('exporter').showModal()
+  renderAtlas()
+}
+for(const id of ['outCols','pad'])$(id).oninput=renderAtlas
+for(const id of ['zip','png','json'])$(id).onclick=async()=>{
+  const info=atlasInfo
+  if(!info)return
+  try{
+    if(id==='json')return download(jsonFile(info),'sheet.json')
+    const png=await toPNG($('atlas'))
+    if(id==='png')return download(png,'sheet.png')
+    download(Pack.bundle(new Uint8Array(await png.arrayBuffer()),info),'PivotPatch-godot.zip')
+  }catch(err){$('geometry').textContent=tr('导出失败，请尝试较小的图集。','Export failed. Try a smaller sheet.')}
+}
+translate()
+loadDemo()
+</script>
+</body>
+</html>

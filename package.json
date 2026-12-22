@@ -1,0 +1,9 @@
+{
+  "name": "pivotpatch",
+  "version": "0.1.0",
+  "description": "Align pixel-art sprite frames by tracking a small patch. Export a transparent atlas and Godot 4 SpriteFrames offline.",
+  "license": "MIT",
+  "private": true,
+  "scripts": { "build": "node build.js", "test": "node --test && node build.js --check" },
+  "engines": { "node": ">=20" }
+}

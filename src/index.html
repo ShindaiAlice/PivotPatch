@@ -1,0 +1,185 @@
+<!doctype html>
+<!--
+@@license@@
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none';">
+<meta name="theme-color" content="#101620">
+<meta name="description" content="Track one detail across a pixel art animation, correct drifting frames and export a transparent PNG atlas with Godot SpriteFrames. Free, offline and local.">
+<meta property="og:title" content="PivotPatch · Align pixel art animations">
+<meta property="og:description" content="Select one stable detail to line up sprite frames. Compare, fine-tune and open the result in Godot 4.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://shindaialice.github.io/PivotPatch/">
+<meta property="og:image" content="https://shindaialice.github.io/PivotPatch/docs/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml;base64,@@logo@@">
+<title>PivotPatch · Sprite alignment</title>
+<style>@@css@@</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="data:image/svg+xml;base64,@@logo@@" alt="" width="34" height="34">Pivot<span>Patch</span></div>
+  <span class="tagline" data-zh="精灵动画对齐">Sprite alignment</span>
+  <div class="space"></div>
+  <button class="flat" data-icon="help" id="help"><span data-zh="使用指南">Guide</span></button>
+  <button class="flat" data-icon="globe" id="language">中文</button>
+  <a class="flat" id="source" data-icon="github" href="https://github.com/ShindaiAlice/PivotPatch" target="_blank" rel="noopener">GitHub</a>
+</div></header>
+<main class="wrap">
+  <section class="top">
+    <div class="identity">
+      <div class="row"><h1 id="title">Moss</h1><span class="chip" id="demo" data-zh="示例">Demo</span></div>
+      <p id="meta"></p>
+    </div>
+    <div class="actions">
+      <button data-icon="folder" id="open" data-zh="导入素材">Import</button>
+      <button class="accent" id="export" data-icon="download" data-zh="导出图集">Export atlas</button>
+    </div>
+  </section>
+  <div class="desk">
+    <div class="workspace">
+      <section class="panel preview">
+        <div class="row stagebar">
+          <h2 data-icon="compare" data-zh="对照预览">Compare</h2>
+          <div class="space"></div>
+          <button class="flat small" data-icon="grid" id="back" aria-pressed="false"><span data-zh="透明背景">Grid</span></button>
+          <div class="group zoom">
+            <button class="square" data-icon="minus" id="zoomOut"></button>
+            <button id="zoomFit">4×</button>
+            <button class="square" data-icon="plus" id="zoomIn"></button>
+          </div>
+        </div>
+        <div class="screens">
+          <div class="screen original">
+            <canvas id="before" role="img"></canvas>
+            <span class="badge" data-zh="原始">Original</span>
+          </div>
+          <div class="screen corrected">
+            <canvas id="after" tabindex="0" aria-describedby="moveHint"></canvas>
+            <span class="badge" data-zh="对齐后">Aligned</span>
+          </div>
+          <div class="prompt" id="prompt" hidden></div>
+        </div>
+        <div class="controls">
+          <button class="flat square" id="previous" data-icon="prev"></button>
+          <button class="square" id="play"></button>
+          <button class="flat square" id="next" data-icon="next"></button>
+          <output for="seek" id="current">01 / 08</output>
+          <input type="range" id="seek" min="1" max="8" value="1" step="1">
+          <label class="rate"><select id="fps"></select> FPS</label>
+        </div>
+      </section>
+      <section class="panel timeline">
+        <div class="row">
+          <h2 data-icon="film" data-zh="帧序列">Frames</h2>
+          <select id="clips" hidden></select>
+          <div class="space"></div>
+          <button class="small flat" id="review" data-icon="alert" hidden></button>
+          <span id="aligned" role="status"></span>
+        </div>
+        <div id="frames"></div>
+      </section>
+    </div>
+    <section class="panel toolbox">
+      <div class="row toolhead">
+        <h2 data-icon="align" data-zh="对齐工具">Alignment</h2>
+        <div class="space"></div>
+        <button class="square flat" id="undo" data-icon="undo" disabled></button>
+        <button class="square flat" id="redo" data-icon="redo" disabled></button>
+      </div>
+      <div class="mode">
+        <div class="row">
+          <label for="axis" data-zh="调整方向">Axes</label>
+          <select id="axis">
+            <option value="xy" data-zh="水平和垂直">Both axes</option>
+            <option value="x" data-zh="仅水平 X">Horizontal only</option>
+            <option value="y" data-zh="仅垂直 Y">Vertical only</option>
+          </select>
+        </div>
+        <button class="match" data-icon="target" id="track" aria-pressed="false" data-zh="框选特征">Track a detail</button>
+        <p id="trackHint" data-zh="在右图框住腰带扣等稳定细节，自动对齐其余帧。">Mark a stable detail like a belt buckle on the right to align the other frames.</p>
+        <div class="pair">
+          <button id="feet" data-icon="bottom" data-zh="底部居中">Bottom</button>
+          <button id="center" data-icon="center" data-zh="居中">Center</button>
+        </div>
+      </div>
+      <div class="tune">
+        <div class="row">
+          <h3 data-zh="逐帧微调">Fine-tune</h3>
+          <span id="editing"></span>
+          <div class="space"></div>
+          <button class="flat small" data-icon="reset" id="reset" data-zh="复位">Reset</button>
+        </div>
+        <div class="pair">
+          <div class="stepper"><b>X</b><button class="square" type="button" data-axis="x" data-step="-1" data-icon="minus"></button><input id="x" type="number" step="1" value="0"><button class="square" type="button" data-axis="x" data-step="1" data-icon="plus"></button></div>
+          <div class="stepper"><b>Y</b><button class="square" type="button" data-axis="y" data-step="-1" data-icon="minus"></button><input id="y" type="number" step="1" value="0"><button class="square" type="button" data-axis="y" data-step="1" data-icon="plus"></button></div>
+        </div>
+        <button id="pin" data-icon="pin" aria-pressed="false" data-zh="在图上设置支点">Place pivot</button>
+        <p id="moveHint" data-zh="拖动右图或按方向键微调位置，按住 Shift 每次移动 8 px。">Drag the right sprite or use arrow keys. Hold Shift to move 8 px.</p>
+      </div>
+      <div class="switches">
+        <button class="toggle flat" id="guides" data-icon="cross" aria-pressed="true" data-zh="支点参考线">Pivot guides</button>
+        <button class="toggle flat" id="onion" data-icon="layers" aria-pressed="false" data-zh="叠加上一帧">Previous frame overlay</button>
+      </div>
+    </section>
+  </div>
+  <footer>
+    <span data-icon="shield" data-zh="本机处理 · 原图不会上传">On-device processing · Images stay here</span>
+    <div class="space"></div>
+    <button id="sample" class="flat small" data-icon="reset" data-zh="载入示例">Load demo</button>
+    <button id="save" class="flat small" data-icon="save" data-zh="保存进度">Save project</button>
+    <a id="offline" class="flat small" href="https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/PivotPatch.html" download data-icon="download" data-zh="离线版">Offline app</a>
+  </footer>
+</main>
+<dialog id="importer" aria-labelledby="importTitle">
+  <div class="dialogbar row"><h2 id="importTitle" data-zh="导入素材">Import sprites</h2><button class="square flat close" data-icon="close"></button></div>
+  <button id="browse" data-icon="folder"><b data-zh="选择文件或拖到此处">Choose files or drop here</b><span data-zh="透明图集、多张 PNG / WebP 或 .pivot.json 进度">Transparent sheet, PNG / WebP sequence or .pivot.json</span></button>
+  <p id="sortHint" data-zh="多张图片按文件名中的数字顺序导入。会替换当前内容，请先保存进度。">Multiple files are sorted by name and number. Save current edits before replacing them.</p>
+  <div id="slicer" hidden>
+    <canvas id="slicePreview" role="img"></canvas>
+    <div class="fields">
+      <label><span data-zh="列">Columns</span><input type="number" id="cols" min="1" max="160" value="1"></label>
+      <label><span data-zh="行">Rows</span><input type="number" id="rows" min="1" max="160" value="1"></label>
+      <label><span data-zh="间距 px">Gap px</span><input type="number" id="gap" min="0" value="0"></label>
+      <label><span data-zh="边距 px">Margin px</span><input type="number" id="margin" min="0" value="0"></label>
+    </div>
+    <label class="check"><input id="splitRows" type="checkbox" checked><span data-zh="每行作为一段动画">One animation per row</span></label>
+  </div>
+  <p id="fileInfo" role="status"></p>
+  <div class="dialogfoot"><button class="flat close" data-zh="取消">Cancel</button><button id="importNow" class="accent" data-zh="开始对齐" disabled>Open frames</button></div>
+</dialog>
+<dialog id="exporter" aria-labelledby="exportTitle">
+  <div class="dialogbar row"><h2 id="exportTitle" data-zh="导出图集">Export atlas</h2><button class="square flat close" data-icon="close"></button></div>
+  <canvas id="atlas" role="img"></canvas>
+  <div class="fields">
+    <label><span data-zh="每行帧数">Columns</span><input type="number" id="outCols" min="1" max="160"></label>
+    <label><span data-zh="留白 px">Padding px</span><input type="number" id="pad" min="0" max="32" value="1"></label>
+  </div>
+  <p id="geometry" role="status"></p>
+  <p id="pending" hidden></p>
+  <button class="accent wide" data-icon="download" id="zip" data-zh="下载 ZIP · PNG + JSON + Godot 4">Download ZIP · PNG + JSON + Godot 4</button>
+  <div class="pair"><button id="png" data-zh="只下载 PNG">PNG only</button><button id="json" data-zh="只下载 JSON">JSON only</button></div>
+  <button id="apng" class="wide" data-icon="play"></button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="dialogbar row"><h2 id="guideTitle" data-zh="使用指南">Quick guide</h2><button class="square flat close" data-icon="close"></button></div>
+  <ol>
+    <li data-zh="选一帧，点「框选特征」，在右图框住腰带扣这类位置固定、颜色鲜明的细节。它会作为这一组帧的共同参考。">Select a frame, choose Track a detail, then draw over a distinct stationary part on the right. Try the demo’s belt buckle.</li>
+    <li data-zh="匹配适用于同尺寸的细节。范围是各帧当前预估点周围 72 px。重复或变化太大的细节会留待复核。遇到跳跃动画可以只调整水平方向。">Use details at the same scale. Search extends 72 px from each estimated point. Repeated or changing details may need review. Choose Horizontal only for jumps.</li>
+    <li data-zh="点时间线中的任意帧暂停。拖动右图或按方向键微调，用「在图上设置支点」直接点选落脚位置。空格播放，Ctrl / ⌘ + Z 撤销。">Click a frame to pause. Drag or nudge with arrows, or use Place pivot to pick the ground contact. Space plays. Ctrl / ⌘ + Z undoes the last edit.</li>
+    <li data-zh="保存进度会包含原始帧图像。导出 ZIP 后先解压，在 Godot 4 中打开 project.godot。可将整个 pivotpatch 文件夹复制到已有项目的根目录。">Project files include the original frame images. Unzip an export and open project.godot in Godot 4. Or copy the pivotpatch folder to the root of an existing project.</li>
+  </ol>
+  <div class="dialogfoot"><button id="rawDemo" data-icon="download" data-zh="下载原始示例图集">Download raw demo</button><button class="accent close" data-zh="知道了">Got it</button></div>
+</dialog>
+<input type="file" id="files" accept="image/png,image/webp,.pivot.json,.json" multiple hidden>
+<div id="drop" hidden data-zh="松开以导入素材">Drop to import</div>
+<div id="toast" hidden role="status"></div>
+<noscript>PivotPatch requires JavaScript. 请启用 JavaScript。</noscript>
+<script>@@js@@</script>
+</body>
+</html>
