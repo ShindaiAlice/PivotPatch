@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none';">
 <meta name="theme-color" content="#101620">
-<meta name="description" content="Track one detail across a pixel art animation, correct drifting frames and export a transparent PNG atlas with Godot SpriteFrames. Free, offline and local.">
+<meta name="description" content="Track one detail to stabilize pixel art, then export a before/after GIF, a transparent sprite loop or a runnable Godot 4 project. One offline HTML file.">
 <meta property="og:title" content="PivotPatch · Align pixel art animations">
 <meta property="og:description" content="Select one stable detail to line up sprite frames. Compare, fine-tune and open the result in Godot 4.">
 <meta property="og:type" content="website">
@@ -164,7 +164,16 @@
   <p id="pending" hidden></p>
   <button class="accent wide" data-icon="download" id="zip" data-zh="下载 ZIP · PNG + JSON + Godot 4">Download ZIP · PNG + JSON + Godot 4</button>
   <div class="pair"><button id="png" data-zh="只下载 PNG">PNG only</button><button id="json" data-zh="只下载 JSON">JSON only</button></div>
-  <button id="apng" class="wide" data-icon="play"></button>
+  <section id="animations" aria-labelledby="clipLabel">
+    <h3 id="clipLabel"></h3>
+    <div class="pair">
+      <button id="gif" data-zh="透明 GIF">Sprite GIF</button>
+      <button id="comparison" data-zh="对比 GIF" data-icon="compare">Compare GIF</button>
+    </div>
+    <p data-zh="对比图包含森林背景和前后对照。需要半透明边缘时，建议选 APNG。">Compare GIF includes the forest and both views. Choose APNG for soft edges.</p>
+    <button id="apng" class="wide" data-icon="play" data-zh="透明动图 APNG">Animated PNG</button>
+    <p id="encoding" role="status" hidden></p>
+  </section>
 </dialog>
 <dialog id="guide" aria-labelledby="guideTitle">
   <div class="dialogbar row"><h2 id="guideTitle" data-zh="使用指南">Quick guide</h2><button class="square flat close" data-icon="close"></button></div>

@@ -224,21 +224,74 @@ document.addEventListener('drop',e=>{
 })
 let encoding=false
 function updateAnimationButton() {
-  const el=$('apng')
-  el.hidden=cycle().count===1||typeof CompressionStream==='undefined'
-  el.disabled=!atlasInfo||encoding
-  el.replaceChildren(icon('play'),encoding?tr('正在编码…','Encoding…'):
-    tr('透明动图 APNG','Animated PNG')+' · '+(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS')
+  $('animations').hidden=cycle().count<2
+  $('apng').hidden=typeof CompressionStream==='undefined'
+  $('clipLabel').textContent=(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS'
+  for(const id of ['gif','comparison','apng'])$(id).disabled=!atlasInfo||encoding
+  for(const id of ['outCols','pad'])$(id).disabled=encoding
+  $('encoding').hidden=!encoding
 }
-$('apng').onclick=async()=>{
+function comparisonGif(clip,rate,progress) {
+  const list=frames.slice(clip.start,clip.start+clip.count)
+  const w=360,h=272,ground=218,scene=composition(list,w,h,ground,0,43)
+  const bg=forest(w,h,ground)
+  const ctx=surface(2*w,h).getContext('2d',{willReadFrequently:true})
+  ctx.imageSmoothingEnabled=false
+  const labels=[tr('原始','Original'),tr('对齐后','Aligned')]
+  const still=surface(w*2,h),c=still.getContext('2d')
+  c.imageSmoothingEnabled=false
+  c.font='bold 14px system-ui,sans-serif'
+  for(let i=0;i<2;i++){
+    const offset=i*w
+    c.drawImage(bg,offset,0,w,h)
+    c.fillStyle='#0b1627'
+    c.fillRect(offset+10,10,Math.ceil(c.measureText(labels[i]).width)+33,26)
+    c.fillStyle=i?'#82f1c3':'#ffc36b'
+    c.fillRect(offset+19,20,6,6)
+    c.fillStyle='#f3f7ff'
+    c.fillText(labels[i],offset+32,28)
+  }
+  c.fillStyle='#354363'
+  c.fillRect(w-1,0,2,h)
+  return Gif.encode(w*2,h,list.length,rate,i=>{
+    ctx.drawImage(still,0,0)
+    const f=list[i]
+    drawSprite(ctx,f,f.origin,scene)
+    drawSprite(ctx,f,f,{...scene,x:scene.x+w})
+    return ctx.getImageData(0,0,2*w,h).data
+  },progress)
+}
+for(const format of ['apng','gif','comparison'])$(format).onclick=async()=>{
   const info=atlasInfo,clip=cycle()
-  if(!info||encoding)return
+  if(!info||encoding||clip.count<2)return
   encoding=true;updateAnimationButton()
+  const message=tr('正在编码…','Encoding…')
+  $('encoding').textContent=message
+  const cancelled=()=>!$('exporter').open||info!==atlasInfo
+  let lastYield=0
+  const progress=async(n,total)=>{
+    if(performance.now()-lastYield>40){
+      $('encoding').textContent=message+' '+Math.round(n/total*100)+'%'
+      await new Promise(resolve=>setTimeout(resolve,0))
+      lastYield=performance.now()
+      if(cancelled())throw Error('cancel')
+    }
+  }
   try{
-    const c=$('atlas'),atlas=c.getContext('2d').getImageData(0,0,c.width,c.height)
-    download(await Pack.animation(atlas,info,clip),'aligned'+(clip.name?'-'+clip.name:'')+'.png')
+    const c=$('atlas'),ctx=c.getContext('2d')
+    let blob
+    if(format==='comparison')blob=await comparisonGif(clip,info.fps,progress)
+    else if(format==='gif'){
+      const {width,height}=info.cell
+      blob=await Gif.encode(width,height,clip.count,info.fps,i=>{
+        const {x,y}=info.frames[clip.start+i]
+        return ctx.getImageData(x,y,width,height).data
+      },progress)
+    }else blob=await Pack.animation(ctx.getImageData(0,0,c.width,c.height),info,clip)
+    const base=format==='comparison'?'before-after':'aligned'
+    if(!cancelled())download(blob,base+(clip.name?'-'+clip.name:'')+(format==='apng'?'.png':'.gif'))
   }catch{
-    $('geometry').textContent=tr('动图编码失败，请尝试更小的图集。','Could not encode animation. Try a smaller sheet.')
+    if(!cancelled())$('geometry').textContent=tr('动图编码失败，请尝试更小的图集。','Could not encode animation. Try a smaller sheet.')
   }finally{
     encoding=false;updateAnimationButton()
   }

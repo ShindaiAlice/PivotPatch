@@ -2,7 +2,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {Script}=require('node:vm')
 const read=name=>fs.readFileSync(path.join(__dirname,name),'utf8').replaceAll('\r\n','\n')
-const js=['pivot','demo','forest','pack','ui','files'].map(key=>read('src/'+key+'.js')).join('\n')
+const js=['pivot','demo','forest','pack','gif','ui','files'].map(key=>read('src/'+key+'.js')).join('\n')
 new Script(js)
 const parts={js,css:read('src/style.css'),logo:Buffer.from(read('src/logo.svg')).toString('base64'),license:read('LICENSE')}
 if (/<\/script/i.test(js) || /<\/style/i.test(parts.css)) throw Error('Unsafe closing tag')

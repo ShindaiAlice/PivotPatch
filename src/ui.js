@@ -260,18 +260,10 @@ function track(rect,announce=true) {
 
 // Use the same transform for both views, including when the frames have
 // different dimensions. Recomputing it per frame would hide real drift.
-function fit() {
-  if (!frames.length) return
-  const w=$('after').clientWidth,h=$('after').clientHeight
-  if(!w || !h) return
-  const ground=Math.round(h*.80)
-  if(!background||w!==view.w||h!==view.h) {
-    for (const c of [$('before'),$('after')]) { c.width=w;c.height=h }
-    background=forest(w,h,ground)
-  }
+function composition(list,w,h,ground,manual=0,top=32) {
   let side=1,above=1,below=0
   const bases=[]
-  for (const f of frames) {
+  for (const f of list) {
     if(!f.ink)continue
     const b=f.ink
     bases.push(f.solid.bottom-f.y)
@@ -282,19 +274,30 @@ function fit() {
     }
   }
   const base=bases.sort((a,b)=>a-b)[Math.floor(bases.length/2)]||0
-  const available=Math.min(12,(w-16)/2/side,(h-48)/(above+below),(ground-30)/Math.max(1,above+base))
+  const available=Math.min(12,(w-16)/2/side,(h-top-16)/(above+below),(ground-top+2)/Math.max(1,above+base))
   const auto=available>=1?Math.floor(available):available
-  const k=zoom||auto
-  const y=Math.round(Pivot.clamp(ground-base*k,Math.min(h-16-below*k,32+above*k),h-16-below*k))
-  view={w,h,k,x:Math.floor(w/2),y:zoom?Math.round(ground-base*k):y,auto}
+  const k=manual||auto
+  const y=Math.round(Pivot.clamp(ground-base*k,Math.min(h-16-below*k,top+above*k),h-16-below*k))
+  return {w,h,k,x:Math.floor(w/2),y:manual?Math.round(ground-base*k):y,auto}
+}
+function fit() {
+  if (!frames.length) return
+  const w=$('after').clientWidth,h=$('after').clientHeight
+  if(!w || !h) return
+  const ground=Math.round(h*.80)
+  if(!background||w!==view.w||h!==view.h) {
+    for (const c of [$('before'),$('after')]) { c.width=w;c.height=h }
+    background=forest(w,h,ground)
+  }
+  view=composition(frames,w,h,ground,zoom)
+  const {k,auto}=view
   $('zoomFit').textContent=k>=1?k+'×':Number((k*100).toFixed(1))+'%'
   label($('zoomFit'),$('zoomFit').textContent+tr(' · 适应画面',' · Fit to view'))
   $('zoomIn').disabled=k>=64
   $('zoomOut').disabled=k<=Math.min(auto,0.025)
   paint()
 }
-function drawSprite(ctx,f,point) {
-  const {x,y,k}=view
+function drawSprite(ctx,f,point,{x,y,k}=view) {
   ctx.drawImage(f.canvas,Math.round(x-point.x*k),Math.round(y-point.y*k),f.width*k,f.height*k)
 }
 function rectFor(a,b) {
