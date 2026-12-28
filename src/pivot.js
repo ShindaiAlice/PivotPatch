@@ -43,7 +43,12 @@ const Pivot = (() => {
     const ink = bounds(data,width,height)
     const solid = bounds(data,width,height,24) || ink
     const origin = {x:Math.floor(width/2),y:height}
-    return {data,width,height,ink,solid,origin,...origin,state:ink?'raw':'blank'}
+    return {data,width,height,ink,solid,origin,...origin,hold:1,state:ink?'raw':'blank'}
+  }
+  // A hold counts playback ticks. Each frame occupies exactly one atlas cell.
+  function hold(value=1) {
+    if(!Number.isInteger(value)||value<1||value>30)throw Error('project')
+    return value
   }
   function point(f,method) {
     const b = f.solid
@@ -147,6 +152,6 @@ const Pivot = (() => {
     }
     return groups
   }
-  return {frame, point, align, template, match, layout, grid, clips, clamp, checkSize, MAX_FRAMES, MAX_PIXELS, MAX_SIDE}
+  return {frame, hold, point, align, template, match, layout, grid, clips, clamp, checkSize, MAX_FRAMES, MAX_PIXELS, MAX_SIDE}
 })()
 if (typeof module !== 'undefined') module.exports=Pivot

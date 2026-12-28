@@ -13,9 +13,21 @@
 1. 打开时示例已经对齐。点一下 **撤销**，右图就会恢复到原始位置。
 2. 选第 **01** 帧，点 **框选特征**，在右图圈住腰带上的亮色搭扣，然后播放对比。跳跃动作可以先选 **仅水平 X**，保留起跳高度。
 3. 点任意缩略图暂停。拖动右图、点选支点或用方向键微调。按住 Shift 每次移动 8 像素，可叠加上一帧检查落脚点。
-4. **导出图集** 可以下载 PNG、JSON、GIF、APNG 透明动图或 Godot 工程。**保存进度** 会把源图像和支点写进本地 `.pivot.json` 文件，下次用「导入素材」继续。关闭页面前请先保存。
+4. **导出图集** 可以下载 PNG、JSON、GIF、APNG 透明动图或 Godot 工程。**保存进度** 会把源图像、时长和支点写进本地 `.pivot.json` 文件，下次用「导入素材」继续。关闭页面前请先保存。
 
 [下载原始 8 列图集](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss.png) · [查看修正后的透明动图](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-aligned.png) · [界面截图](docs/editor-zh.png)
+
+## 让动作多停两拍
+
+[打开变速示例](https://shindaialice.github.io/PivotPatch/?lang=zh&example=timing) · [下载可编辑工程](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.pivot.json) · [变速 GIF](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.gif) · [Godot 4 变速工程](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.zip)
+
+打开示例，点播放看提灯在第 05 帧稍作停顿。点该帧，将时间线下方的 **单帧停留** 从 3× 改成 1×，再播放一次。8 FPS 下，3× 对应 375 毫秒，整轮从 1 秒延长到 1.25 秒。图集仍然只有 8 格。
+
+- 每帧可选 1× 到 30×，包括空帧。**重置时长** 只影响当前选择的动画，选择「全部」时会重置所有帧。对齐位置和 FPS 不变，可撤销。
+- 预览、两种 GIF、APNG 和 Godot 都按帧计时。GIF 把累计时间舍入到百分之一秒。APNG 与 Godot 保留 `hold / fps` 的时间比例。
+- `sheet.json` 与 `.pivot.json` 用 `frames[i].hold` 记录倍数，旧工程未设置时按 1× 打开。单张 PNG 图集只含像素，使用自写播放器时请同时保留 JSON。
+
+[![第 05 帧设为 3 倍，单帧 375 毫秒，整轮 1.25 秒](docs/editor-zh.png)](https://shindaialice.github.io/PivotPatch/?lang=zh&example=timing)
 
 ## 把对齐过程做成 GIF
 
@@ -23,7 +35,7 @@
 
 只要角色就选 [透明 GIF](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-aligned.gif)。每段动画共用最多 255 种可见颜色，透明度通道小于 128 的像素变透明，其余变为不透明。要保留半透明阴影或更多颜色时，请选 **透明动图 APNG**。只有一帧时可直接下载 PNG 图集。
 
-[中文操作演示](https://github.com/ShindaiAlice/PivotPatch/releases/download/v0.2.0/PivotPatch-zh.mp4) · [保存对比动图](docs/compare.zh-CN.gif)
+[中文操作演示](https://github.com/ShindaiAlice/PivotPatch/releases/download/v0.3.0/PivotPatch-zh.mp4) · [保存对比动图](docs/compare.zh-CN.gif)
 
 ## 导入自己的素材
 

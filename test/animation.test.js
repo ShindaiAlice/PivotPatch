@@ -21,3 +21,12 @@ test('animated PNG starts at the chosen clip, preserves alpha and replaces full 
   assert.deepEqual(names,['IHDR','acTL','fcTL','IDAT','fcTL','fdAT','IEND'])
   assert.deepEqual(data,[[0,8,7,6,90],[0,0,0,0,0]])
 })
+test('APNG encodes the selected clip’s holds as exact fractions with no duplicate pixels',async()=>{
+  const info={frames:[{x:0,y:0,hold:4},{x:1,y:0,hold:3},{x:2,y:0,hold:30}],cell:{width:1,height:1},fps:24}
+  const blob=await animation({width:3,data:new Uint8Array(12)},info,{start:1,count:2})
+  const file=Buffer.from(await blob.arrayBuffer()),durations=[]
+  for(let i=8;i<file.length;i+=12+file.readUInt32BE(i)){
+    if(file.subarray(i+4,i+8).toString()==='fcTL')durations.push([file.readUInt16BE(i+28),file.readUInt16BE(i+30)])
+  }
+  assert.deepEqual(durations,[[3,24],[30,24]])
+})

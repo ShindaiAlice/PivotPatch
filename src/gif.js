@@ -93,9 +93,11 @@ const Gif = (() => {
   }
 
   const bytes=(...values)=>Uint8Array.from(values)
-  async function encode(w,h,count,fps,read,progress=()=>{}) {
+  async function encode(w,h,count,fps,read,progress=()=>{},holds) {
     if(![w,h,count,fps].every(Number.isSafeInteger)||Math.min(w,h,count,fps)<1||
         w>8192||h>8192||count>160||w*h*count>32000000||fps>30)throw Error('size')
+    const ticks=holds===undefined?Array(count).fill(1):Array.from(holds)
+    if(ticks.length!==count||!ticks.every(n=>Number.isInteger(n)&&n>=1&&n<=30))throw Error('timing')
     const colors=histogram(),length=w*h,indices=new Uint8Array(length)
     const frame=i=>{
       const pixels=read(i)
@@ -109,6 +111,7 @@ const Gif = (() => {
     const {table,index}=colors.finish()
     const parts=['GIF89a',bytes(w,w>>8,h,h>>8,247,0,0),table,
       bytes(33,255,11),'NETSCAPE2.0',bytes(3,1,0,0,0)]
+    let elapsed=0
     for(let i=0;i<count;i++){
       await progress(count+i,2*count)
       const data=frame(i)
@@ -116,8 +119,9 @@ const Gif = (() => {
         indices[p]=data[j+3]<128?0:index(data[j],data[j+1],data[j+2])
       }
       // Rounded boundaries avoid accumulating error for rates like 8 and 24.
-      const delay=Math.round((i+1)*100/fps)-Math.round(i*100/fps)
-      parts.push(bytes(33,249,4,9,delay,0,0,0,44,0,0,0,0,w,w>>8,h,h>>8,0,8))
+      const delay=Math.round((elapsed+ticks[i])*100/fps)-Math.round(elapsed*100/fps)
+      elapsed+=ticks[i]
+      parts.push(bytes(33,249,4,9,delay,delay>>8,0,0,44,0,0,0,0,w,w>>8,h,h>>8,0,8))
       const dataBlock=lzw(indices)
       const packed=new Uint8Array(dataBlock.length+Math.ceil(dataBlock.length/255)+1)
       for(let j=0,k=0;j<dataBlock.length;j+=255){

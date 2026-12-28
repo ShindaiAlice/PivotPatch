@@ -146,6 +146,17 @@ h3{font-size:15px;font-weight:650}
 .frame:hover{border-color:#8ca0bb;background:#283b52}
 .frame[aria-current=true]{background:#173c3a;border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);color:var(--mint)}
 .frame[data-state=check]::after{content:"!";position:absolute;top:4px;right:4px;padding:1px 4px;color:#36210b;background:var(--sand);border-radius:4px}
+.frame[data-hold]::before{content:attr(data-hold) "×";position:absolute;top:4px;left:4px;border-radius:4px;
+  padding:2px 4px;background:#123e38;color:var(--mint);box-shadow:0 0 0 1px #74dfb76b;font-weight:700}
+.timing{border-top:1px solid var(--line);margin-top:10px;padding-top:11px;gap:10px;flex-wrap:wrap;font-size:13px}
+.timing select{font:600 13px var(--mono);height:32px;background:#101825;color:var(--mint);min-width:64px}
+#frameTime,#loopTime{font:13px var(--mono);color:var(--muted);white-space:nowrap}
+#resetTiming{padding-inline:7px}
+@media(max-width:530px){
+  .timeline .timing{gap:6px 9px}
+  .timing .space{flex-basis:100%;height:0}
+  #resetTiming{margin-left:auto}
+}
 .toolbox{min-width:0;display:flex;flex-direction:column}
 .toolhead{padding:12px 17px 12px 21px;gap:3px;border-bottom:1px solid var(--line)}
 .mode,.tune,.switches{padding:19px 21px 20px}
@@ -241,6 +252,23 @@ input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--mint)}
   .mode,.tune,.switches{padding-inline:16px}
   .screens{min-height:295px}
   .timeline{padding-inline:14px}
+}
+@media(min-width:921px) and (max-height:794px){
+  .bar{min-height:51px}
+  .top{padding:10px 0}
+  #meta{margin-top:2px}
+  .stagebar,.toolhead{padding-block:7px}
+  .controls{padding-block:8px}
+  .workspace{gap:10px}
+  .screens{min-height:clamp(235px,36vh,280px)}
+  .mode,.tune{padding-block:10px}
+  #track,#pin{margin-block:9px}
+  .mode .pair{margin-top:10px}
+  .tune .row{margin-bottom:8px}
+  .switches{padding-block:7px}
+  .timeline{padding-block:9px}
+  .timing{padding-top:8px;margin-top:7px}
+  .frame canvas{max-height:53px}
 }
 @media(max-width:920px){
   .wrap{width:min(94%,795px)}
@@ -380,6 +408,14 @@ input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--mint)}
           <span id="aligned" role="status"></span>
         </div>
         <div id="frames"></div>
+        <div class="row timing">
+          <label for="hold" data-zh="单帧停留">Hold frame</label>
+          <select id="hold" aria-describedby="frameTime"></select>
+          <span id="frameTime"></span>
+          <span class="space"></span>
+          <span id="loopTime"></span>
+          <button class="small flat" data-icon="reset" id="resetTiming" data-zh="重置时长">Reset timing</button>
+        </div>
       </section>
     </div>
     <section class="panel toolbox">
@@ -478,6 +514,7 @@ input[type=checkbox]{width:17px;height:17px;margin:0;accent-color:var(--mint)}
     <li data-zh="选一帧，点「框选特征」，在右图框住腰带扣这类位置固定、颜色鲜明的细节。它会作为这一组帧的共同参考。">Select a frame, choose Track a detail, then draw over a distinct stationary part on the right. Try the demo’s belt buckle.</li>
     <li data-zh="匹配适用于同尺寸的细节。范围是各帧当前预估点周围 72 px。重复或变化太大的细节会留待复核。遇到跳跃动画可以只调整水平方向。">Use details at the same scale. Search extends 72 px from each estimated point. Repeated or changing details may need review. Choose Horizontal only for jumps.</li>
     <li data-zh="点时间线中的任意帧暂停。拖动右图或按方向键微调，用「在图上设置支点」直接点选落脚位置。空格播放，Ctrl / ⌘ + Z 撤销。">Click a frame to pause. Drag or nudge with arrows, or use Place pivot to pick the ground contact. Space plays. Ctrl / ⌘ + Z undoes the last edit.</li>
+    <li data-zh="选择某一帧，把「单帧停留」改成 3×。在 8 FPS 下这一帧会停留 375 毫秒，图集仍只占一格。「重置时长」只还原当前动画，帧的位置保持不变。">Select a frame and set Hold frame to 3×. At 8 FPS it stays on screen for 375 ms and uses one atlas cell. Reset timing restores the selected clip’s holds and keeps its alignment.</li>
     <li data-zh="保存进度会包含原始帧图像。导出 ZIP 后先解压，在 Godot 4 中打开 project.godot。可将整个 pivotpatch 文件夹复制到已有项目的根目录。">Project files include the original frame images. Unzip an export and open project.godot in Godot 4. Or copy the pivotpatch folder to the root of an existing project.</li>
   </ol>
   <div class="dialogfoot"><button id="rawDemo" data-icon="download" data-zh="下载原始示例图集">Download raw demo</button><button class="accent close" data-zh="知道了">Got it</button></div>
@@ -531,7 +568,12 @@ const Pivot = (() => {
     const ink = bounds(data,width,height)
     const solid = bounds(data,width,height,24) || ink
     const origin = {x:Math.floor(width/2),y:height}
-    return {data,width,height,ink,solid,origin,...origin,state:ink?'raw':'blank'}
+    return {data,width,height,ink,solid,origin,...origin,hold:1,state:ink?'raw':'blank'}
+  }
+  // A hold counts playback ticks. Each frame occupies exactly one atlas cell.
+  function hold(value=1) {
+    if(!Number.isInteger(value)||value<1||value>30)throw Error('project')
+    return value
   }
   function point(f,method) {
     const b = f.solid
@@ -635,7 +677,7 @@ const Pivot = (() => {
     }
     return groups
   }
-  return {frame, point, align, template, match, layout, grid, clips, clamp, checkSize, MAX_FRAMES, MAX_PIXELS, MAX_SIDE}
+  return {frame, hold, point, align, template, match, layout, grid, clips, clamp, checkSize, MAX_FRAMES, MAX_PIXELS, MAX_SIDE}
 })()
 if (typeof module !== 'undefined') module.exports=Pivot
 
@@ -897,7 +939,7 @@ const Pack = (() => {
       format:'PivotPatch',version:1,image:'sheet.png',fps,columns,rows,
       cell:{width,height},pivot,animations:groups,
       frames:cells.map(({x,y,dx,dy},i)=>({
-        x,y,width,height,drawOffset:{x:dx,y:dy},
+        x,y,width,height,hold:frames[i].hold??1,drawOffset:{x:dx,y:dy},
         sourceSize:{width:frames[i].width,height:frames[i].height}
       }))
     }
@@ -916,7 +958,7 @@ filter_clip = true`)
     }
     const groups=animations.map(clip=>{
       const list=Array.from({length:clip.count},(_,j)=>
-        `{"duration": 1.0, "texture": SubResource("frame_${clip.start+j}")}`)
+        `{"duration": ${frames[clip.start+j].hold??1}.0, "texture": SubResource("frame_${clip.start+j}")}`)
       return `{
 "frames": [${list.join(',\n')}],
 "loop": true,
@@ -971,12 +1013,14 @@ environment/defaults/default_clear_color=Color(0.075, 0.105, 0.16, 1)
 
 Unzip first. Import project.godot and open preview.tscn.
 The scene autoplays the first animation. Choose others in AnimatedSprite2D.
+Each frame lasts hold / fps seconds as recorded in sheet.json.
 For an existing project, copy the pivotpatch folder to res://pivotpatch.
 Assign frames.tres to an AnimatedSprite2D. Turn Centered off and set
 Offset to (${-info.pivot.x}, ${-info.pivot.y}). Use Nearest texture filtering for pixel art.
 Keep the folder path, or move it in the Godot editor after importing.
 
 解压后在 Godot 4 中导入 project.godot，打开 preview.tscn 查看第一段动画。
+每帧停留的秒数等于 sheet.json 中的 hold 除以 fps。
 在已有项目中，可把 pivotpatch 文件夹放在项目根目录，将 frames.tres 拖到
 AnimatedSprite2D 的 Sprite Frames。关闭 Centered，把 Offset 设为
 (${-info.pivot.x}, ${-info.pivot.y})。像素图建议使用 Nearest 纹理过滤。
@@ -1007,14 +1051,14 @@ AnimatedSprite2D 的 Sprite Frames。关闭 Centered，把 Offset 设为
     ]
     let sequence=0
     for(let i=0;i<count;i++) {
-      const {x,y}=info.frames[start+i],scanlines=new Uint8Array((4*w+1)*h)
+      const {x,y,hold=1}=info.frames[start+i],scanlines=new Uint8Array((4*w+1)*h)
       for(let row=0;row<h;row++){
         const k=4*((y+row)*atlas.width+x)
         scanlines.set(atlas.data.subarray(k,k+4*w),1+row*(4*w+1))
       }
       const zlib=new Blob([scanlines]).stream().pipeThrough(new CompressionStream('deflate'))
       const data=new Uint8Array(await new Response(zlib).arrayBuffer())
-      pieces.push(...chunk('fcTL',u32(sequence++),u32(w),u32(h),u32(0),u32(0),Uint8Array.of(0,1,0,info.fps,0,0)))
+      pieces.push(...chunk('fcTL',u32(sequence++),u32(w),u32(h),u32(0),u32(0),Uint8Array.of(0,hold,0,info.fps,0,0)))
       pieces.push(...(i===0?chunk('IDAT',data):chunk('fdAT',u32(sequence++),data)))
     }
     return new Blob([...pieces,...chunk('IEND')],{type:'image/png'})
@@ -1118,9 +1162,11 @@ const Gif = (() => {
   }
 
   const bytes=(...values)=>Uint8Array.from(values)
-  async function encode(w,h,count,fps,read,progress=()=>{}) {
+  async function encode(w,h,count,fps,read,progress=()=>{},holds) {
     if(![w,h,count,fps].every(Number.isSafeInteger)||Math.min(w,h,count,fps)<1||
         w>8192||h>8192||count>160||w*h*count>32000000||fps>30)throw Error('size')
+    const ticks=holds===undefined?Array(count).fill(1):Array.from(holds)
+    if(ticks.length!==count||!ticks.every(n=>Number.isInteger(n)&&n>=1&&n<=30))throw Error('timing')
     const colors=histogram(),length=w*h,indices=new Uint8Array(length)
     const frame=i=>{
       const pixels=read(i)
@@ -1134,6 +1180,7 @@ const Gif = (() => {
     const {table,index}=colors.finish()
     const parts=['GIF89a',bytes(w,w>>8,h,h>>8,247,0,0),table,
       bytes(33,255,11),'NETSCAPE2.0',bytes(3,1,0,0,0)]
+    let elapsed=0
     for(let i=0;i<count;i++){
       await progress(count+i,2*count)
       const data=frame(i)
@@ -1141,8 +1188,9 @@ const Gif = (() => {
         indices[p]=data[j+3]<128?0:index(data[j],data[j+1],data[j+2])
       }
       // Rounded boundaries avoid accumulating error for rates like 8 and 24.
-      const delay=Math.round((i+1)*100/fps)-Math.round(i*100/fps)
-      parts.push(bytes(33,249,4,9,delay,0,0,0,44,0,0,0,0,w,w>>8,h,h>>8,0,8))
+      const delay=Math.round((elapsed+ticks[i])*100/fps)-Math.round(elapsed*100/fps)
+      elapsed+=ticks[i]
+      parts.push(bytes(33,249,4,9,delay,delay>>8,0,0,44,0,0,0,0,w,w>>8,h,h>>8,0,8))
       const dataBlock=lzw(indices)
       const packed=new Uint8Array(dataBlock.length+Math.ceil(dataBlock.length/255)+1)
       for(let j=0,k=0;j<dataBlock.length;j+=255){
@@ -1253,7 +1301,7 @@ function configure(name,list,clips,example=false,speed=8) {
   setMode('')
   refresh()
 }
-function loadDemo() {
+function loadDemo(timed=false) {
   const list=Moss.drift.map((_,i)=>{
     const f=toFrame(Moss.draw(i),64,64)
     f.origin={x:32,y:54}
@@ -1263,7 +1311,13 @@ function loadDemo() {
   configure('Moss',list,Pivot.clips(list.length,list.length),true)
   track(Moss.badge,false)
   dirty=false
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
+  if(timed){
+    select(4)
+    remember()
+    now().hold=3
+    finishEdit()
+    dirty=false
+  }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
   else select(4)
 }
 function refresh() {
@@ -1319,19 +1373,32 @@ function updateStatus() {
     const el=$('f'+i)
     if (!el) return
     el.dataset.state=f.state
-    label(el,tr('第 '+num(i)+' 帧','Frame '+num(i))+(review(f)?tr(' · 需要复核',' · review'):''))
+    if(f.hold>1)el.dataset.hold=f.hold
+    else delete el.dataset.hold
+    label(el,tr('第 '+num(i)+' 帧','Frame '+num(i))+(f.hold>1?tr(' · 停留 ',' · hold ')+f.hold+'×':'')+
+      (review(f)?tr(' · 需要复核',' · review'):''))
   })
+  $('resetTiming').disabled=!targets().some(f=>f.hold!==1)
+  $('loopTime').textContent=tr('一轮 ','Loop ')+loopTime()
+}
+function loopTime(){
+  const ticks=targets().reduce((n,f)=>n+f.hold,0)
+  return (ticks/fps).toFixed(2)+' s'
+}
+function revealCurrent(){
+  const btn=$('f'+current)
+  if(btn){
+    const box=btn.getBoundingClientRect(),rail=$('frames'),bounds=rail.getBoundingClientRect()
+    if(box.left<bounds.left)rail.scrollLeft+=box.left-bounds.left-3
+    else if(box.right>bounds.right)rail.scrollLeft+=box.right-bounds.right+3
+  }
 }
 function updateControls() {
   const f=now()
   if(!f) return
   $('frames').querySelector('[aria-current]')?.removeAttribute('aria-current')
-  const btn=$('f'+current)
-  if(btn){
-    btn.setAttribute('aria-current','true')
-    const box=btn.getBoundingClientRect(),rail=$('frames'),bounds=rail.getBoundingClientRect()
-    if(box.left<bounds.left||box.right>bounds.right) rail.scrollLeft+=box.left-bounds.left-6
-  }
+  $('f'+current)?.setAttribute('aria-current','true')
+  revealCurrent()
   $('current').textContent=num(current)+' / '+num(frames.length-1)
   $('editing').textContent='#'+num(current)
   $('seek').value=current+1
@@ -1339,6 +1406,8 @@ function updateControls() {
   $('seek').style.setProperty('--pos',(current-g.start)/Math.max(1,g.count-1)*100+'%')
   $('x').value=f.origin.x-f.x
   $('y').value=f.origin.y-f.y
+  $('hold').value=f.hold
+  $('frameTime').textContent=Math.round(1000*f.hold/fps)+' ms'
 }
 function select(i) {
   current=i
@@ -1350,13 +1419,28 @@ function advance(step) {
   select(start+(current-start+step+count)%count)
 }
 function playback(on) {
-  clearInterval(timer)
+  clearTimeout(timer)
   playing=!!on && cycle().count>1
   $('play').replaceChildren(icon(playing?'pause':'play'))
   label($('play'),playing?tr('暂停','Pause'):tr('播放','Play'))
   if (playing) {
     setMode('')
-    timer=setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')) advance(1)},1000/fps)
+    // Use a running deadline so painting time and fractional milliseconds
+    // don't accumulate across the loop. Never fast-forward a background tab.
+    let deadline=performance.now()
+    const schedule=()=>{
+      deadline+=1000*now().hold/fps
+      timer=setTimeout(()=>{
+        const time=performance.now()
+        if(document.hidden||document.querySelector('dialog[open]'))deadline=time
+        else{
+          advance(1)
+          if(time-deadline>1000/fps)deadline=time
+        }
+        schedule()
+      },Math.max(0,deadline-performance.now()))
+    }
+    schedule()
   }
 }
 function setMode(value) {
@@ -1367,7 +1451,7 @@ function setMode(value) {
   press('track',mode==='match');press('pin',mode==='pin')
 }
 function snapshot() {
-  return {points:frames.map(({x,y,state})=>({x,y,state})),current,selected}
+  return {points:frames.map(({x,y,state,hold})=>({x,y,state,hold})),current,selected,fps}
 }
 function remember(saved=snapshot()) {
   undo.push(saved)
@@ -1380,6 +1464,7 @@ function restore(from,to) {
   const saved=from.pop()
   to.push(snapshot())
   current=saved.current;selected=saved.selected
+  fps=saved.fps;$('fps').value=fps
   saved.points.forEach((p,i)=>Object.assign(frames[i],p))
   dirty=true;zoom=0
   refresh()
@@ -1573,8 +1658,30 @@ $('play').onclick=()=>playback(!playing)
 $('previous').onclick=()=>{playback(false);setMode('');advance(-1)}
 $('next').onclick=()=>{playback(false);setMode('');advance(1)}
 $('seek').oninput=()=>{playback(false);setMode('');select(+$('seek').value-1)}
-for(let i=1;i<=30;i++)$('fps').append(new Option(i,i))
-$('fps').onchange=()=>{ fps=+$('fps').value;dirty=true;playback(playing) }
+for(let i=1;i<=30;i++){
+  $('fps').append(new Option(i,i))
+  $('hold').append(new Option(i+'×',i))
+}
+$('fps').onchange=()=>{
+  remember()
+  fps=+$('fps').value
+  updateStatus();updateControls();playback(playing)
+}
+$('hold').onfocus=()=>playback(false)
+$('hold').onpointerdown=()=>playback(false)
+$('hold').onchange=()=>{
+  playback(false)
+  const value=Pivot.hold(+$('hold').value)
+  if(value===now().hold)return
+  remember()
+  now().hold=value
+  finishEdit()
+}
+$('resetTiming').onclick=()=>{
+  playback(false);remember()
+  for(const frame of targets())frame.hold=1
+  finishEdit()
+}
 $('clips').onchange=()=>{
   selected=+$('clips').value
   current=cycle().start
@@ -1646,6 +1753,7 @@ $('sample').onclick=()=>{
   if(!dirty||confirm(tr('替换当前未保存的内容？','Replace unsaved changes?'))) loadDemo()
 }
 new ResizeObserver(fit).observe($('after'))
+new ResizeObserver(revealCurrent).observe($('frames'))
 
 'use strict'
 function surface(w,h) {
@@ -1680,7 +1788,7 @@ $('save').onclick=()=>{
   try {
     const data={format:'PivotPatch project',version:1,name:sourceName,fps,current,selected,
       rowSize:groups[0].count,frames:frames.map(f=>({
-        image:f.canvas.toDataURL('image/png'),origin:f.origin,x:f.x,y:f.y,state:f.state
+        image:f.canvas.toDataURL('image/png'),origin:f.origin,x:f.x,y:f.y,state:f.state,hold:f.hold
       }))}
     const blob=jsonFile(data)
     if (blob.size>128*1024*1024)throw Error('size')
@@ -1748,10 +1856,12 @@ async function project(file,token) {
     if (!validPoint(item)||!validPoint(item.origin)||typeof item.image!=='string'||
         !item.image.startsWith('data:image/png;base64,')||
         !['raw','blank','check','manual','automatic','tracked','reference'].includes(item.state))throw Error('project')
+    const hold=Pivot.hold(item.hold)
     const bin=atob(item.image.slice(22))
     const bytes=new Uint8Array(bin.length)
     for(let i=0;i<bytes.length;i++)bytes[i]=bin.charCodeAt(i)
     const f=await readFrame(new Blob([bytes],{type:'image/png'}),budget)
+    f.hold=hold
     f.origin={x:item.origin.x,y:item.origin.y}
     if(f.ink) Pivot.align(f,item,'xy',item.state==='blank'?'check':item.state)
     else {f.x=item.x;f.y=item.y}
@@ -1875,7 +1985,7 @@ let encoding=false
 function updateAnimationButton() {
   $('animations').hidden=cycle().count<2
   $('apng').hidden=typeof CompressionStream==='undefined'
-  $('clipLabel').textContent=(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS'
+  $('clipLabel').textContent=(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS · '+loopTime()
   for(const id of ['gif','comparison','apng'])$(id).disabled=!atlasInfo||encoding
   for(const id of ['outCols','pad'])$(id).disabled=encoding
   $('encoding').hidden=!encoding
@@ -1908,7 +2018,7 @@ function comparisonGif(clip,rate,progress) {
     drawSprite(ctx,f,f.origin,scene)
     drawSprite(ctx,f,f,{...scene,x:scene.x+w})
     return ctx.getImageData(0,0,2*w,h).data
-  },progress)
+  },progress,list.map(f=>f.hold))
 }
 for(const format of ['apng','gif','comparison'])$(format).onclick=async()=>{
   const info=atlasInfo,clip=cycle()
@@ -1935,7 +2045,7 @@ for(const format of ['apng','gif','comparison'])$(format).onclick=async()=>{
       blob=await Gif.encode(width,height,clip.count,info.fps,i=>{
         const {x,y}=info.frames[clip.start+i]
         return ctx.getImageData(x,y,width,height).data
-      },progress)
+      },progress,info.frames.slice(clip.start,clip.start+clip.count).map(f=>f.hold))
     }else blob=await Pack.animation(ctx.getImageData(0,0,c.width,c.height),info,clip)
     const base=format==='comparison'?'before-after':'aligned'
     if(!cancelled())download(blob,base+(clip.name?'-'+clip.name:'')+(format==='apng'?'.png':'.gif'))
@@ -1992,7 +2102,7 @@ for(const id of ['zip','png','json'])$(id).onclick=async()=>{
   }catch(err){$('geometry').textContent=tr('导出失败，请尝试较小的图集。','Export failed. Try a smaller sheet.')}
 }
 translate()
-loadDemo()
+loadDemo(new URLSearchParams(location.search).get('example')==='timing')
 </script>
 </body>
 </html>

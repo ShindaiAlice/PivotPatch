@@ -84,6 +84,15 @@ test('a shared reduced palette keeps the same colors across a clip',async()=>{
   assert.equal(new Set(frames[0].pixels).size,255)
   assert.deepEqual(frames[0].pixels,frames[1].pixels.reverse())
 })
+test('holds use rounded loop boundaries and both bytes of long GIF delays',async()=>{
+  const pixel=()=>[7,8,9,255]
+  const result=await make(1,1,4,8,pixel,undefined,[3,1,2,2])
+  assert.deepEqual(result.frames.map(f=>f.delay),[38,12,25,25])
+  const slow=await make(1,1,2,1,pixel,undefined,[30,1])
+  assert.deepEqual(slow.frames.map(f=>f.delay),[3000,100])
+  for(const holds of [[0,1],[31,1],[1.5,2],['2',1],[1],[,1]])
+    await assert.rejects(encode(1,1,2,8,pixel,undefined,holds),/timing/)
+})
 test('blank frames remain empty and invalid inputs fail before export',async()=>{
   const {frames}=await make(1,1,2,10,()=>[0,0,0,0])
   assert.deepEqual(frames.map(f=>f.pixels),[[0],[0]])

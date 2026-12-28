@@ -18,6 +18,7 @@ func _initialize():
 		for i in range(int(clip.count)):
 			var tex = sprites.get_frame_texture(clip.name, i)
 			var expected = meta.frames[int(clip.start) + i]
+			assert(sprites.get_frame_duration(clip.name, i) == expected.get("hold", 1))
 			assert(tex is AtlasTexture)
 			assert(tex.atlas.get_width() == int(meta.cell.width * meta.columns))
 			assert(tex.atlas.get_height() == int(meta.cell.height * meta.rows))

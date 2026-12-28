@@ -46,7 +46,7 @@ const Pack = (() => {
       format:'PivotPatch',version:1,image:'sheet.png',fps,columns,rows,
       cell:{width,height},pivot,animations:groups,
       frames:cells.map(({x,y,dx,dy},i)=>({
-        x,y,width,height,drawOffset:{x:dx,y:dy},
+        x,y,width,height,hold:frames[i].hold??1,drawOffset:{x:dx,y:dy},
         sourceSize:{width:frames[i].width,height:frames[i].height}
       }))
     }
@@ -65,7 +65,7 @@ filter_clip = true`)
     }
     const groups=animations.map(clip=>{
       const list=Array.from({length:clip.count},(_,j)=>
-        `{"duration": 1.0, "texture": SubResource("frame_${clip.start+j}")}`)
+        `{"duration": ${frames[clip.start+j].hold??1}.0, "texture": SubResource("frame_${clip.start+j}")}`)
       return `{
 "frames": [${list.join(',\n')}],
 "loop": true,
@@ -120,12 +120,14 @@ environment/defaults/default_clear_color=Color(0.075, 0.105, 0.16, 1)
 
 Unzip first. Import project.godot and open preview.tscn.
 The scene autoplays the first animation. Choose others in AnimatedSprite2D.
+Each frame lasts hold / fps seconds as recorded in sheet.json.
 For an existing project, copy the pivotpatch folder to res://pivotpatch.
 Assign frames.tres to an AnimatedSprite2D. Turn Centered off and set
 Offset to (${-info.pivot.x}, ${-info.pivot.y}). Use Nearest texture filtering for pixel art.
 Keep the folder path, or move it in the Godot editor after importing.
 
 解压后在 Godot 4 中导入 project.godot，打开 preview.tscn 查看第一段动画。
+每帧停留的秒数等于 sheet.json 中的 hold 除以 fps。
 在已有项目中，可把 pivotpatch 文件夹放在项目根目录，将 frames.tres 拖到
 AnimatedSprite2D 的 Sprite Frames。关闭 Centered，把 Offset 设为
 (${-info.pivot.x}, ${-info.pivot.y})。像素图建议使用 Nearest 纹理过滤。
@@ -156,14 +158,14 @@ AnimatedSprite2D 的 Sprite Frames。关闭 Centered，把 Offset 设为
     ]
     let sequence=0
     for(let i=0;i<count;i++) {
-      const {x,y}=info.frames[start+i],scanlines=new Uint8Array((4*w+1)*h)
+      const {x,y,hold=1}=info.frames[start+i],scanlines=new Uint8Array((4*w+1)*h)
       for(let row=0;row<h;row++){
         const k=4*((y+row)*atlas.width+x)
         scanlines.set(atlas.data.subarray(k,k+4*w),1+row*(4*w+1))
       }
       const zlib=new Blob([scanlines]).stream().pipeThrough(new CompressionStream('deflate'))
       const data=new Uint8Array(await new Response(zlib).arrayBuffer())
-      pieces.push(...chunk('fcTL',u32(sequence++),u32(w),u32(h),u32(0),u32(0),Uint8Array.of(0,1,0,info.fps,0,0)))
+      pieces.push(...chunk('fcTL',u32(sequence++),u32(w),u32(h),u32(0),u32(0),Uint8Array.of(0,hold,0,info.fps,0,0)))
       pieces.push(...(i===0?chunk('IDAT',data):chunk('fdAT',u32(sequence++),data)))
     }
     return new Blob([...pieces,...chunk('IEND')],{type:'image/png'})

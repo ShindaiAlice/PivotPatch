@@ -92,7 +92,7 @@ function configure(name,list,clips,example=false,speed=8) {
   setMode('')
   refresh()
 }
-function loadDemo() {
+function loadDemo(timed=false) {
   const list=Moss.drift.map((_,i)=>{
     const f=toFrame(Moss.draw(i),64,64)
     f.origin={x:32,y:54}
@@ -102,7 +102,13 @@ function loadDemo() {
   configure('Moss',list,Pivot.clips(list.length,list.length),true)
   track(Moss.badge,false)
   dirty=false
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
+  if(timed){
+    select(4)
+    remember()
+    now().hold=3
+    finishEdit()
+    dirty=false
+  }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches) playback(true)
   else select(4)
 }
 function refresh() {
@@ -158,19 +164,32 @@ function updateStatus() {
     const el=$('f'+i)
     if (!el) return
     el.dataset.state=f.state
-    label(el,tr('第 '+num(i)+' 帧','Frame '+num(i))+(review(f)?tr(' · 需要复核',' · review'):''))
+    if(f.hold>1)el.dataset.hold=f.hold
+    else delete el.dataset.hold
+    label(el,tr('第 '+num(i)+' 帧','Frame '+num(i))+(f.hold>1?tr(' · 停留 ',' · hold ')+f.hold+'×':'')+
+      (review(f)?tr(' · 需要复核',' · review'):''))
   })
+  $('resetTiming').disabled=!targets().some(f=>f.hold!==1)
+  $('loopTime').textContent=tr('一轮 ','Loop ')+loopTime()
+}
+function loopTime(){
+  const ticks=targets().reduce((n,f)=>n+f.hold,0)
+  return (ticks/fps).toFixed(2)+' s'
+}
+function revealCurrent(){
+  const btn=$('f'+current)
+  if(btn){
+    const box=btn.getBoundingClientRect(),rail=$('frames'),bounds=rail.getBoundingClientRect()
+    if(box.left<bounds.left)rail.scrollLeft+=box.left-bounds.left-3
+    else if(box.right>bounds.right)rail.scrollLeft+=box.right-bounds.right+3
+  }
 }
 function updateControls() {
   const f=now()
   if(!f) return
   $('frames').querySelector('[aria-current]')?.removeAttribute('aria-current')
-  const btn=$('f'+current)
-  if(btn){
-    btn.setAttribute('aria-current','true')
-    const box=btn.getBoundingClientRect(),rail=$('frames'),bounds=rail.getBoundingClientRect()
-    if(box.left<bounds.left||box.right>bounds.right) rail.scrollLeft+=box.left-bounds.left-6
-  }
+  $('f'+current)?.setAttribute('aria-current','true')
+  revealCurrent()
   $('current').textContent=num(current)+' / '+num(frames.length-1)
   $('editing').textContent='#'+num(current)
   $('seek').value=current+1
@@ -178,6 +197,8 @@ function updateControls() {
   $('seek').style.setProperty('--pos',(current-g.start)/Math.max(1,g.count-1)*100+'%')
   $('x').value=f.origin.x-f.x
   $('y').value=f.origin.y-f.y
+  $('hold').value=f.hold
+  $('frameTime').textContent=Math.round(1000*f.hold/fps)+' ms'
 }
 function select(i) {
   current=i
@@ -189,13 +210,28 @@ function advance(step) {
   select(start+(current-start+step+count)%count)
 }
 function playback(on) {
-  clearInterval(timer)
+  clearTimeout(timer)
   playing=!!on && cycle().count>1
   $('play').replaceChildren(icon(playing?'pause':'play'))
   label($('play'),playing?tr('暂停','Pause'):tr('播放','Play'))
   if (playing) {
     setMode('')
-    timer=setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]')) advance(1)},1000/fps)
+    // Use a running deadline so painting time and fractional milliseconds
+    // don't accumulate across the loop. Never fast-forward a background tab.
+    let deadline=performance.now()
+    const schedule=()=>{
+      deadline+=1000*now().hold/fps
+      timer=setTimeout(()=>{
+        const time=performance.now()
+        if(document.hidden||document.querySelector('dialog[open]'))deadline=time
+        else{
+          advance(1)
+          if(time-deadline>1000/fps)deadline=time
+        }
+        schedule()
+      },Math.max(0,deadline-performance.now()))
+    }
+    schedule()
   }
 }
 function setMode(value) {
@@ -206,7 +242,7 @@ function setMode(value) {
   press('track',mode==='match');press('pin',mode==='pin')
 }
 function snapshot() {
-  return {points:frames.map(({x,y,state})=>({x,y,state})),current,selected}
+  return {points:frames.map(({x,y,state,hold})=>({x,y,state,hold})),current,selected,fps}
 }
 function remember(saved=snapshot()) {
   undo.push(saved)
@@ -219,6 +255,7 @@ function restore(from,to) {
   const saved=from.pop()
   to.push(snapshot())
   current=saved.current;selected=saved.selected
+  fps=saved.fps;$('fps').value=fps
   saved.points.forEach((p,i)=>Object.assign(frames[i],p))
   dirty=true;zoom=0
   refresh()
@@ -412,8 +449,30 @@ $('play').onclick=()=>playback(!playing)
 $('previous').onclick=()=>{playback(false);setMode('');advance(-1)}
 $('next').onclick=()=>{playback(false);setMode('');advance(1)}
 $('seek').oninput=()=>{playback(false);setMode('');select(+$('seek').value-1)}
-for(let i=1;i<=30;i++)$('fps').append(new Option(i,i))
-$('fps').onchange=()=>{ fps=+$('fps').value;dirty=true;playback(playing) }
+for(let i=1;i<=30;i++){
+  $('fps').append(new Option(i,i))
+  $('hold').append(new Option(i+'×',i))
+}
+$('fps').onchange=()=>{
+  remember()
+  fps=+$('fps').value
+  updateStatus();updateControls();playback(playing)
+}
+$('hold').onfocus=()=>playback(false)
+$('hold').onpointerdown=()=>playback(false)
+$('hold').onchange=()=>{
+  playback(false)
+  const value=Pivot.hold(+$('hold').value)
+  if(value===now().hold)return
+  remember()
+  now().hold=value
+  finishEdit()
+}
+$('resetTiming').onclick=()=>{
+  playback(false);remember()
+  for(const frame of targets())frame.hold=1
+  finishEdit()
+}
 $('clips').onchange=()=>{
   selected=+$('clips').value
   current=cycle().start
@@ -485,3 +544,4 @@ $('sample').onclick=()=>{
   if(!dirty||confirm(tr('替换当前未保存的内容？','Replace unsaved changes?'))) loadDemo()
 }
 new ResizeObserver(fit).observe($('after'))
+new ResizeObserver(revealCurrent).observe($('frames'))

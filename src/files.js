@@ -31,7 +31,7 @@ $('save').onclick=()=>{
   try {
     const data={format:'PivotPatch project',version:1,name:sourceName,fps,current,selected,
       rowSize:groups[0].count,frames:frames.map(f=>({
-        image:f.canvas.toDataURL('image/png'),origin:f.origin,x:f.x,y:f.y,state:f.state
+        image:f.canvas.toDataURL('image/png'),origin:f.origin,x:f.x,y:f.y,state:f.state,hold:f.hold
       }))}
     const blob=jsonFile(data)
     if (blob.size>128*1024*1024)throw Error('size')
@@ -99,10 +99,12 @@ async function project(file,token) {
     if (!validPoint(item)||!validPoint(item.origin)||typeof item.image!=='string'||
         !item.image.startsWith('data:image/png;base64,')||
         !['raw','blank','check','manual','automatic','tracked','reference'].includes(item.state))throw Error('project')
+    const hold=Pivot.hold(item.hold)
     const bin=atob(item.image.slice(22))
     const bytes=new Uint8Array(bin.length)
     for(let i=0;i<bytes.length;i++)bytes[i]=bin.charCodeAt(i)
     const f=await readFrame(new Blob([bytes],{type:'image/png'}),budget)
+    f.hold=hold
     f.origin={x:item.origin.x,y:item.origin.y}
     if(f.ink) Pivot.align(f,item,'xy',item.state==='blank'?'check':item.state)
     else {f.x=item.x;f.y=item.y}
@@ -226,7 +228,7 @@ let encoding=false
 function updateAnimationButton() {
   $('animations').hidden=cycle().count<2
   $('apng').hidden=typeof CompressionStream==='undefined'
-  $('clipLabel').textContent=(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS'
+  $('clipLabel').textContent=(selected?cycle().name:tr('全部帧','All frames'))+' · '+fps+' FPS · '+loopTime()
   for(const id of ['gif','comparison','apng'])$(id).disabled=!atlasInfo||encoding
   for(const id of ['outCols','pad'])$(id).disabled=encoding
   $('encoding').hidden=!encoding
@@ -259,7 +261,7 @@ function comparisonGif(clip,rate,progress) {
     drawSprite(ctx,f,f.origin,scene)
     drawSprite(ctx,f,f,{...scene,x:scene.x+w})
     return ctx.getImageData(0,0,2*w,h).data
-  },progress)
+  },progress,list.map(f=>f.hold))
 }
 for(const format of ['apng','gif','comparison'])$(format).onclick=async()=>{
   const info=atlasInfo,clip=cycle()
@@ -286,7 +288,7 @@ for(const format of ['apng','gif','comparison'])$(format).onclick=async()=>{
       blob=await Gif.encode(width,height,clip.count,info.fps,i=>{
         const {x,y}=info.frames[clip.start+i]
         return ctx.getImageData(x,y,width,height).data
-      },progress)
+      },progress,info.frames.slice(clip.start,clip.start+clip.count).map(f=>f.hold))
     }else blob=await Pack.animation(ctx.getImageData(0,0,c.width,c.height),info,clip)
     const base=format==='comparison'?'before-after':'aligned'
     if(!cancelled())download(blob,base+(clip.name?'-'+clip.name:'')+(format==='apng'?'.png':'.gif'))
@@ -343,4 +345,4 @@ for(const id of ['zip','png','json'])$(id).onclick=async()=>{
   }catch(err){$('geometry').textContent=tr('导出失败，请尝试较小的图集。','Export failed. Try a smaller sheet.')}
 }
 translate()
-loadDemo()
+loadDemo(new URLSearchParams(location.search).get('example')==='timing')

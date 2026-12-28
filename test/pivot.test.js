@@ -95,6 +95,22 @@ test('Godot regions and pivot offsets match the exported metadata after repackin
     assert.ok(tres.includes(`Rect2(${x}, ${y}, ${width}, ${height})`))
   }
 })
+test('timing defaults to one and preserves clip indices and atlas cells in Godot',()=>{
+  assert.equal(P.hold(),1)
+  assert.equal(P.hold(30),30)
+  for(const value of [0,null,1.25,-1,'3',31,NaN,Infinity])assert.throws(()=>P.hold(value),/project/)
+  const frames=[demo(0),demo(1),demo(2)]
+  const before=P.layout(frames,2,1)
+  frames[1].hold=3
+  frames[2].hold=30
+  assert.deepEqual(P.layout(frames,2,1),before)
+  const meta=Pack.manifest(before,frames,P.clips(3,2),12)
+  assert.deepEqual(meta.frames.map(f=>f.hold),[1,3,30])
+  assert.deepEqual(meta.animations.map(a=>a.count),[2,1])
+  const tres=Pack.godot(meta)['pivotpatch/frames.tres']
+  assert.deepEqual([...tres.matchAll(/"duration": (\d+)\.0, "texture": SubResource\("frame_(\d+)"\)/g)]
+    .map(m=>[+m[1],+m[2]]),[[1,0],[3,1],[30,2]])
+})
 test('portable ZIP uses correct CRC, directory offsets and UTF-8 paths',async()=>{
   assert.equal(Pack.crc32(Buffer.from('123456789')),0xcbf43926)
   const b=Buffer.from(await Pack.zip({'甲/a.png':Uint8Array.of(0,2,5),'test':'demo'}).arrayBuffer())

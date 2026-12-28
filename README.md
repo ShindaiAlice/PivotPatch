@@ -13,9 +13,21 @@ A swinging lantern changes the full silhouette every frame. A small, distinctive
 1. Open the editor. The demo starts aligned. **Undo** reveals the original drift.
 2. Select frame **01**, choose **Track a detail**, and drag a small rectangle around the bright buckle on the right. Press **Play** to compare. For a jump, choose **Horizontal only** first.
 3. Click a thumbnail to pause. Drag the sprite, set its pivot, or nudge with the arrow keys. Shift moves 8 pixels. Use the previous-frame overlay to check contact points.
-4. **Export atlas** gives you a PNG, JSON, an animated PNG, a GIF or a ZIP for Godot. **Save project** stores editable positions and source pixels in a local `.pivot.json` file. Reopen it via **Import**. Save before closing the tab.
+4. **Export atlas** gives you a PNG, JSON, an animated PNG, a GIF or a ZIP for Godot. **Save project** stores timing, editable positions and source pixels in a local `.pivot.json` file. Reopen it via **Import**. Save before closing the tab.
 
 [Raw 8-column sheet](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss.png) · [Corrected APNG](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-aligned.png) · [Full editor screenshot](docs/editor-en.png)
+
+## Hold a pose for a beat
+
+[Try the timed loop](https://shindaialice.github.io/PivotPatch/?lang=en&example=timing) · [Editable project](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.pivot.json) · [Timed GIF](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.gif) · [Timed Godot project](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-timed.zip)
+
+Play the sample and watch the lantern pause on frame 05. Select that frame, change **Hold frame** from 3× to 1× and play again. At 8 FPS the longer pose lasts 375 ms and stretches a one-second loop to 1.25 seconds. The atlas still has eight cells.
+
+- Each pose can last 1–30 ticks, including transparent frames. **Reset timing** resets holds in the selected clip. Select All clips to reset every hold. Alignment and FPS stay unchanged. Undo and redo work on timing edits.
+- Playback, both GIFs, APNG and Godot follow the same holds. GIF rounds cumulative times to centiseconds. APNG and Godot keep the exact ratio of `hold / fps` seconds.
+- The atlas manifest and project file store `frames[i].hold`. Older projects default to 1. Keep the JSON alongside a static PNG sheet if your player needs timing.
+
+[![Frame 05 is held for 375 ms and the loop lasts 1.25 seconds](docs/editor-en.png)](https://shindaialice.github.io/PivotPatch/?lang=en&example=timing)
 
 ## Share a before/after GIF
 
@@ -23,7 +35,7 @@ The animation above came from **Export atlas → Compare GIF**. The two panels s
 
 For just the corrected sprite, choose [Sprite GIF](https://github.com/ShindaiAlice/PivotPatch/releases/latest/download/Moss-aligned.gif). Each GIF uses one palette with up to 255 visible colors. Alpha below 128 becomes transparent and the remaining pixels become opaque. For partially transparent shadows or a richer palette, use **Animated PNG**. Both formats loop the selected animation locally. A single-frame selection still exports as a PNG atlas.
 
-[View the comparison](docs/compare.gif) · [Watch the walkthrough in Chinese](https://github.com/ShindaiAlice/PivotPatch/releases/download/v0.2.0/PivotPatch-zh.mp4) · [GIF89a specification](https://www.w3.org/Graphics/GIF/spec-gif89a.txt)
+[View the comparison](docs/compare.gif) · [Watch the walkthrough in Chinese](https://github.com/ShindaiAlice/PivotPatch/releases/download/v0.3.0/PivotPatch-zh.mp4) · [GIF89a specification](https://www.w3.org/Graphics/GIF/spec-gif89a.txt)
 
 ## Bring your own art
 
@@ -49,7 +61,7 @@ node --test
 node build.js --check
 ```
 
-For the browser smoke test, install `playwright-core` locally without saving it. Run `node scripts/smoke.cjs` with Edge installed or set `PP_BROWSER` to another installed Chromium channel. This writes sample outputs under `dist/`. To verify a ZIP, unpack it, copy `scripts/verify.gd` into that directory, and run these commands from there.
+For the browser smoke test, install `playwright-core` locally without saving it. Run `node scripts/smoke.cjs` and `node scripts/timing.cjs` with Edge installed or set `PP_BROWSER` to another installed Chromium channel. This writes sample outputs under `dist/`. To verify a ZIP, unpack it, copy `scripts/verify.gd` into that directory, and run these commands from there.
 
 ```sh
 godot --headless --import

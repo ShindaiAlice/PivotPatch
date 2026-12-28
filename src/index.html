@@ -83,6 +83,14 @@
           <span id="aligned" role="status"></span>
         </div>
         <div id="frames"></div>
+        <div class="row timing">
+          <label for="hold" data-zh="单帧停留">Hold frame</label>
+          <select id="hold" aria-describedby="frameTime"></select>
+          <span id="frameTime"></span>
+          <span class="space"></span>
+          <span id="loopTime"></span>
+          <button class="small flat" data-icon="reset" id="resetTiming" data-zh="重置时长">Reset timing</button>
+        </div>
       </section>
     </div>
     <section class="panel toolbox">
@@ -181,6 +189,7 @@
     <li data-zh="选一帧，点「框选特征」，在右图框住腰带扣这类位置固定、颜色鲜明的细节。它会作为这一组帧的共同参考。">Select a frame, choose Track a detail, then draw over a distinct stationary part on the right. Try the demo’s belt buckle.</li>
     <li data-zh="匹配适用于同尺寸的细节。范围是各帧当前预估点周围 72 px。重复或变化太大的细节会留待复核。遇到跳跃动画可以只调整水平方向。">Use details at the same scale. Search extends 72 px from each estimated point. Repeated or changing details may need review. Choose Horizontal only for jumps.</li>
     <li data-zh="点时间线中的任意帧暂停。拖动右图或按方向键微调，用「在图上设置支点」直接点选落脚位置。空格播放，Ctrl / ⌘ + Z 撤销。">Click a frame to pause. Drag or nudge with arrows, or use Place pivot to pick the ground contact. Space plays. Ctrl / ⌘ + Z undoes the last edit.</li>
+    <li data-zh="选择某一帧，把「单帧停留」改成 3×。在 8 FPS 下这一帧会停留 375 毫秒，图集仍只占一格。「重置时长」只还原当前动画，帧的位置保持不变。">Select a frame and set Hold frame to 3×. At 8 FPS it stays on screen for 375 ms and uses one atlas cell. Reset timing restores the selected clip’s holds and keeps its alignment.</li>
     <li data-zh="保存进度会包含原始帧图像。导出 ZIP 后先解压，在 Godot 4 中打开 project.godot。可将整个 pivotpatch 文件夹复制到已有项目的根目录。">Project files include the original frame images. Unzip an export and open project.godot in Godot 4. Or copy the pivotpatch folder to the root of an existing project.</li>
   </ol>
   <div class="dialogfoot"><button id="rawDemo" data-icon="download" data-zh="下载原始示例图集">Download raw demo</button><button class="accent close" data-zh="知道了">Got it</button></div>
